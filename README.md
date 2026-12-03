@@ -33,7 +33,7 @@ The app deploys to `https://citizenship-prep-app.<your-subdomain>.workers.dev`.
 
 Set these as plain variables (not secrets) only if you want to change the defaults:
 
-- `ELEVENLABS_VOICE_ID` (or `ELEVEN_LABS_VOICE`): the officer's voice. Default `JBFqnCBsd6RMkjVDRZzb`. Pick any voice in your ElevenLabs Voice Library and paste its ID.
+- `ELEVENLABS_VOICE_ID` (or `ELEVEN_LABS_VOICE`): the officer's voice. Set in `wrangler.jsonc` under `vars` (currently `OF8aycveTXJGiYWzf5IN`). To change it, edit that line.
 - `ELEVENLABS_TTS_MODEL`: default `eleven_v4_turbo`.
 - `ELEVENLABS_STT_MODEL`: default `scribe_v3`.
 
