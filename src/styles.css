@@ -11,3 +11,14 @@ h2 { font-size: 26px; line-height: 1.25; margin: 0; }
 button { min-height: 44px; font: inherit; font-weight: 600; border: 2px solid var(--fg); background: var(--bg); color: var(--fg); border-radius: 12px; padding: 0 16px; }
 button.primary { min-height: 56px; background: var(--fg); color: var(--bg); }
 button.link { border: 0; padding: 0; align-self: flex-start; }
+h3 { font-size: 18px; margin: 0 0 8px; }
+.row { display: flex; gap: 12px; }
+.row > button { flex: 1; }
+.panel ul { margin: 0; padding-left: 20px; }
+.panel p { margin: 8px 0 0; }
+.warn { font-weight: 600; margin: 8px 0 0; }
+.bar { height: 8px; background: var(--line); border-radius: 4px; overflow: hidden; }
+.bar > div { height: 100%; background: var(--fg); }
+.pill { border: 2px solid var(--fg); border-radius: 999px; padding: 6px 14px; align-self: flex-start; margin: 0; font-weight: 600; }
+.pill.filled { background: var(--fg); color: var(--bg); }
+details summary { cursor: pointer; font-weight: 600; min-height: 44px; display: flex; align-items: center; }
