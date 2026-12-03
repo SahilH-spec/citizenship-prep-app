@@ -1,27 +1,131 @@
 {
-  "_note": "Answers that change by place or date. No street address is stored here. Each entry applies from `from` (inclusive) until `until` (exclusive). `verified: false` means the answer is not confirmed for this learner; the app shows it in study mode with a warning and leaves the question out of mock tests.",
+  "_note": "Answers that change by place or date. No street address is stored here. Each entry applies from `from` (inclusive) until `until` (exclusive). `verified: false` means the answer is not confirmed for this learner; the app shows it in study mode with a warning and leaves the question out of mock tests. The app studies and grades answers as of `study_from` (or today, if later), because her interview will be after the January 2027 changes. `expected: true` means the answer is very likely but not yet official; it is graded and shown with a note.",
   "state": "TX",
   "checked_on": "2026-12-03",
   "answers": {
     "senator": [
-      { "until": "2027-01-03", "answers": ["Ted Cruz", "John Cornyn"], "verified": true, "source": "https://www.senate.gov/states/TX/intro.htm" },
-      { "from": "2027-01-03", "answers": ["Ted Cruz", "James Talarico"], "verified": true, "note": "Talarico won the Nov 2026 election for Cornyn's seat and takes office Jan 3, 2027.", "source": "https://www.texastribune.org/2026/11/03/texas-ken-paxton-james-talarico-us-senate-elections-2026/" }
+      {
+        "until": "2027-01-03",
+        "answers": [
+          "Ted Cruz",
+          "John Cornyn"
+        ],
+        "verified": true,
+        "source": "https://www.senate.gov/states/TX/intro.htm"
+      },
+      {
+        "from": "2027-01-03",
+        "answers": [
+          "Ted Cruz",
+          "James Talarico"
+        ],
+        "verified": true,
+        "note": "Talarico won the Nov 2026 election for Cornyn's seat and takes office Jan 3, 2027.",
+        "source": "https://www.texastribune.org/2026/11/03/texas-ken-paxton-james-talarico-us-senate-elections-2026/"
+      }
     ],
     "representative": [
-      { "until": "2027-01-03", "answers": ["Julie Johnson"], "verified": true, "note": "TX-32 under the current map (ZIP-level lookup).", "source": "https://greatdata.com/congress/75044" },
-      { "from": "2027-01-03", "answers": [], "verified": false, "note": "New Texas map starts with the new Congress. Her new district (likely TX-5, Lance Gooden, or TX-32, Jace Yarbrough) must be confirmed with her home address in the House finder.", "source": "https://www.house.gov/representatives/find-your-representative" }
+      {
+        "until": "2027-01-03",
+        "answers": [
+          "Julie Johnson"
+        ],
+        "verified": true,
+        "note": "TX-32 under the current map (ZIP-level lookup).",
+        "source": "https://greatdata.com/congress/75044"
+      },
+      {
+        "from": "2027-01-03",
+        "answers": [],
+        "verified": false,
+        "note": "New Texas map starts Jan 3, 2027. North Garland (ZIP 75044) is split, so her new district must be checked with her home address: Lance Gooden (TX-5) or Jace Yarbrough (TX-32). Check at house.gov/representatives/find-your-representative.",
+        "source": "https://www.house.gov/representatives/find-your-representative"
+      }
     ],
     "speaker": [
-      { "until": "2027-01-03", "answers": ["Mike Johnson", "Johnson"], "verified": true, "source": "https://www.house.gov/leadership" },
-      { "from": "2027-01-03", "answers": [], "verified": false, "note": "House votes on a new Speaker on Jan 3, 2027 (Democrats nominated Hakeem Jeffries). Update after the vote.", "source": "https://www.uscis.gov/citizenship/testupdates" }
+      {
+        "until": "2027-01-03",
+        "answers": [
+          "Mike Johnson",
+          "Johnson"
+        ],
+        "verified": true,
+        "source": "https://www.house.gov/leadership"
+      },
+      {
+        "from": "2027-01-03",
+        "answers": [
+          "Hakeem Jeffries",
+          "Jeffries"
+        ],
+        "verified": false,
+        "note": "Expected: Democrats won the House in Nov 2026 and Jeffries is their candidate. The House votes on Jan 3, 2027; confirm then.",
+        "source": "https://www.cbsnews.com/live-updates/house-election-results-2026/",
+        "expected": true
+      }
     ],
-    "president": [{ "answers": ["Donald J. Trump", "Donald Trump", "Trump"], "verified": true, "source": "https://www.uscis.gov/citizenship/testupdates" }],
-    "vice_president": [{ "answers": ["JD Vance", "Vance"], "verified": true, "source": "https://www.uscis.gov/citizenship/testupdates" }],
-    "chief_justice": [{ "answers": ["John Roberts", "John G. Roberts, Jr.", "Roberts"], "verified": true, "source": "https://www.uscis.gov/citizenship/testupdates" }],
+    "president": [
+      {
+        "answers": [
+          "Donald J. Trump",
+          "Donald Trump",
+          "Trump"
+        ],
+        "verified": true,
+        "source": "https://www.uscis.gov/citizenship/testupdates"
+      }
+    ],
+    "vice_president": [
+      {
+        "answers": [
+          "JD Vance",
+          "Vance"
+        ],
+        "verified": true,
+        "source": "https://www.uscis.gov/citizenship/testupdates"
+      }
+    ],
+    "chief_justice": [
+      {
+        "answers": [
+          "John Roberts",
+          "John G. Roberts, Jr.",
+          "Roberts"
+        ],
+        "verified": true,
+        "source": "https://www.uscis.gov/citizenship/testupdates"
+      }
+    ],
     "governor": [
-      { "until": "2027-01-19", "answers": ["Greg Abbott", "Abbott"], "verified": true, "source": "https://gov.texas.gov/" },
-      { "from": "2027-01-19", "answers": ["Gina Hinojosa", "Hinojosa"], "verified": false, "note": "Hinojosa won the Nov 2026 election. Texas governors take office on the third Tuesday of January; confirm the inauguration date.", "source": "https://www.fox4news.com/news/texas-governors-race-2026-hinojosa-defeats-abbott-become-states-first-democratic-governor-decades.amp" }
+      {
+        "until": "2027-01-19",
+        "answers": [
+          "Greg Abbott",
+          "Abbott"
+        ],
+        "verified": true,
+        "source": "https://gov.texas.gov/"
+      },
+      {
+        "from": "2027-01-19",
+        "answers": [
+          "Gina Hinojosa",
+          "Hinojosa"
+        ],
+        "verified": true,
+        "note": "Hinojosa won the Nov 2026 election and takes office Jan 19, 2027 (third Tuesday of January).",
+        "source": "https://www.fox4news.com/news/texas-governors-race-2026-hinojosa-defeats-abbott-become-states-first-democratic-governor-decades.amp"
+      }
     ],
-    "state_capital": [{ "answers": ["Austin"], "verified": true, "source": "https://www.census.gov/schools/statefacts/state.php?texas" }]
-  }
+    "state_capital": [
+      {
+        "answers": [
+          "Austin"
+        ],
+        "verified": true,
+        "source": "https://www.census.gov/schools/statefacts/state.php?texas"
+      }
+    ]
+  },
+  "study_from": "2027-01-20"
 }

@@ -11,7 +11,7 @@ export async function tts(req: Request, env: Env): Promise<Response> {
   if (!env.ELEVENLABS_API_KEY) return fail(503, "elevenlabs_key_missing");
   const { text, slow } = (await req.json()) as { text?: string; slow?: boolean };
   if (!text || text.length > 600) return fail(400, "bad_text");
-  const voice = env.ELEVENLABS_VOICE_ID || DEFAULT_VOICE;
+  const voice = (env.ELEVENLABS_VOICE_ID || env.ELEVEN_LABS_VOICE || DEFAULT_VOICE).trim();
   const r = await fetch(`${API}/text-to-speech/${voice}?output_format=mp3_44100_64`, {
     method: "POST",
     headers: { "xi-api-key": env.ELEVENLABS_API_KEY, "content-type": "application/json" },

@@ -33,7 +33,7 @@ The app deploys to `https://citizenship-prep-app.<your-subdomain>.workers.dev`.
 
 Set these as plain variables (not secrets) only if you want to change the defaults:
 
-- `ELEVENLABS_VOICE_ID`: the officer's voice. Default `JBFqnCBsd6RMkjVDRZzb`. Pick any voice in your ElevenLabs Voice Library and paste its ID.
+- `ELEVENLABS_VOICE_ID` (or `ELEVEN_LABS_VOICE`): the officer's voice. Default `JBFqnCBsd6RMkjVDRZzb`. Pick any voice in your ElevenLabs Voice Library and paste its ID.
 - `ELEVENLABS_TTS_MODEL`: default `eleven_v4_turbo`.
 - `ELEVENLABS_STT_MODEL`: default `scribe_v3`.
 
@@ -58,4 +58,4 @@ Progress and the N-400 practice answers stay in the phone's storage (back up wit
 
 All screens are built: civics flashcards and mock test, reading test, writing test with the handwriting pad, listening drills, N-400 practice answers, AI mock interview with feedback, and the readiness check.
 
-**Update `content/location.json`** after Jan 3, 2027 (new representative and Speaker) and after the Texas governor takes office. Entries with `"verified": false` are left out of mock tests until confirmed.
+**Civics uses the officeholders from Jan 20, 2027 on** (`study_from` in `content/location.json`), since her interview will be after that. Update the file after Jan 3, 2027 to confirm the Speaker, and set her new representative once checked. Entries with `"verified": false` are left out of mock tests until confirmed.

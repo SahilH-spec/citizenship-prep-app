@@ -4,6 +4,8 @@ export interface Env {
   ELEVENLABS_API_KEY?: string;
   /** Optional overrides (Cloudflare dashboard → Variables). */
   ELEVENLABS_VOICE_ID?: string;
+  /** Same as ELEVENLABS_VOICE_ID (the name used in the Cloudflare dashboard). */
+  ELEVEN_LABS_VOICE?: string;
   ELEVENLABS_TTS_MODEL?: string;
   ELEVENLABS_STT_MODEL?: string;
 }
