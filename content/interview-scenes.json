@@ -1,0 +1,378 @@
+{
+  "title": "Listening-first N-400 practice scenes",
+  "as_of": "2026-12-03",
+  "scope": "Supplemental exercises, not a complete N-400, a transcript of an actual interview, legal advice, or a government question bank. Do not select or grade a personal truth value.",
+  "directions": "The first line is an officer-style drill, except in learner_initiates mode where it describes the learner’s situation. In that mode, the second line is a possible learner repair phrase. For sensitive items, use the intact form wording; do not generate narrowing paraphrases. Follow-up travel/work scenes require applicability; do not presume trips or employment. Use fictional facts or privately confirmed personal fields. Classify requests for clarification separately from responses; never predict approval.",
+  "scenes": [
+    {
+      "id": "greeting",
+      "topic": "Arrival",
+      "mode": "open",
+      "prompt": "How did you get here today?",
+      "alternate": "How did you travel here?",
+      "expected_response_type": "method of transportation",
+      "listen_for": "not a yes/no question",
+      "source_url": "https://www.youtube.com/watch?v=mS8s8JFUhVw"
+    },
+    {
+      "id": "wait",
+      "topic": "Arrival",
+      "mode": "action",
+      "prompt": "Please wait here until I call your name.",
+      "alternate": "Stay here for now. I will call your name.",
+      "expected_response_type": "wait, not follow",
+      "listen_for": "until",
+      "source_url": "https://www.youtube.com/watch?v=mS8s8JFUhVw"
+    },
+    {
+      "id": "stand",
+      "topic": "Truth oath",
+      "mode": "action",
+      "prompt": "Please remain standing.",
+      "alternate": "Please stay on your feet.",
+      "expected_response_type": "stay standing",
+      "listen_for": "remain",
+      "source_url": "https://www.youtube.com/watch?v=mS8s8JFUhVw"
+    },
+    {
+      "id": "hand",
+      "topic": "Truth oath",
+      "mode": "action",
+      "prompt": "Please raise your right hand.",
+      "alternate": "Please hold up your right hand.",
+      "expected_response_type": "right-hand action if physically able",
+      "listen_for": "right versus left",
+      "source_url": "https://www.youtube.com/watch?v=mS8s8JFUhVw"
+    },
+    {
+      "id": "truth",
+      "topic": "Truth oath",
+      "mode": "commitment",
+      "prompt": "Do you swear or affirm that what you say today will be the truth?",
+      "alternate": "Do you promise to tell the truth today?",
+      "expected_response_type": "understand and respond personally",
+      "listen_for": "oath to testify, not yet citizenship oath",
+      "source_url": "https://www.youtube.com/watch?v=mS8s8JFUhVw"
+    },
+    {
+      "id": "notice",
+      "topic": "Documents",
+      "mode": "action",
+      "prompt": "May I see your interview notice?",
+      "alternate": "Please show me the notice for this appointment.",
+      "expected_response_type": "show requested prop",
+      "listen_for": "notice versus identity card",
+      "source_url": "https://www.youtube.com/watch?v=mS8s8JFUhVw"
+    },
+    {
+      "id": "green-card",
+      "topic": "Documents",
+      "mode": "action",
+      "prompt": "May I see your permanent resident card?",
+      "alternate": "Please show me your green card.",
+      "expected_response_type": "show requested prop",
+      "listen_for": "document versus citizenship status",
+      "source_url": "https://www.youtube.com/watch?v=mS8s8JFUhVw"
+    },
+    {
+      "id": "legal-name",
+      "topic": "Identity",
+      "mode": "personal",
+      "prompt": "What is your current legal name?",
+      "alternate": "What is your legal name now?",
+      "expected_response_type": "confirmed current legal name",
+      "listen_for": "current",
+      "source_url": "https://uscis.gov/sites/default/files/document/forms/n-400.pdf"
+    },
+    {
+      "id": "any-name",
+      "topic": "Identity",
+      "mode": "personal",
+      "prompt": "Have you ever used any other names?",
+      "alternate": "At any time, have you used a different name?",
+      "expected_response_type": "yes or no from personal history, then applicable details",
+      "listen_for": "ever",
+      "source_url": "https://uscis.gov/sites/default/files/document/forms/n-400.pdf"
+    },
+    {
+      "id": "birth-where",
+      "topic": "Identity",
+      "mode": "personal",
+      "prompt": "Where were you born?",
+      "alternate": "What is your place of birth?",
+      "expected_response_type": "place",
+      "listen_for": "where, not when",
+      "source_url": "https://uscis.gov/sites/default/files/document/forms/n-400.pdf"
+    },
+    {
+      "id": "birth-when",
+      "topic": "Identity",
+      "mode": "personal",
+      "prompt": "What is your date of birth?",
+      "alternate": "When were you born?",
+      "expected_response_type": "date",
+      "listen_for": "when, not where",
+      "source_url": "https://uscis.gov/sites/default/files/document/forms/n-400.pdf"
+    },
+    {
+      "id": "status-date",
+      "topic": "Eligibility",
+      "mode": "personal",
+      "prompt": "When did you become a lawful permanent resident?",
+      "alternate": "On what date did your permanent residence start?",
+      "expected_response_type": "LPR start date, not first visit",
+      "listen_for": "resident since",
+      "source_url": "https://uscis.gov/sites/default/files/document/forms/n-400.pdf"
+    },
+    {
+      "id": "address",
+      "topic": "Residence",
+      "mode": "personal",
+      "prompt": "What is your current physical address?",
+      "alternate": "Where do you live now?",
+      "expected_response_type": "present home address or fictional address in public mode",
+      "listen_for": "physical versus mailing",
+      "source_url": "https://uscis.gov/sites/default/files/document/forms/n-400.pdf"
+    },
+    {
+      "id": "mail",
+      "topic": "Residence",
+      "mode": "personal",
+      "prompt": "Where do you get your mail?",
+      "alternate": "What is your mailing address?",
+      "expected_response_type": "mailing address",
+      "listen_for": "not necessarily home address",
+      "source_url": "https://uscis.gov/sites/default/files/document/forms/n-400.pdf"
+    },
+    {
+      "id": "previous-address",
+      "topic": "Residence",
+      "mode": "personal",
+      "prompt": "Where did you live before this address?",
+      "alternate": "What was your previous address?",
+      "expected_response_type": "previous residence",
+      "listen_for": "before",
+      "source_url": "https://uscis.gov/sites/default/files/document/forms/n-400.pdf"
+    },
+    {
+      "id": "move-in",
+      "topic": "Residence",
+      "mode": "personal",
+      "prompt": "When did you move to this address?",
+      "alternate": "When did you start living here?",
+      "expected_response_type": "time of move",
+      "listen_for": "when versus how long",
+      "source_url": "https://uscis.gov/sites/default/files/document/forms/n-400.pdf"
+    },
+    {
+      "id": "spouse",
+      "topic": "Family",
+      "mode": "personal",
+      "prompt": "What is your current marital status?",
+      "alternate": "Are you single, married, divorced, widowed, or in another marital status?",
+      "expected_response_type": "accurately describe own current status",
+      "listen_for": "current versus former",
+      "source_url": "https://uscis.gov/sites/default/files/document/forms/n-400.pdf"
+    },
+    {
+      "id": "children",
+      "topic": "Family",
+      "mode": "personal",
+      "prompt": "How many of your children are under eighteen?",
+      "alternate": "What is the number of your children who are younger than eighteen?",
+      "expected_response_type": "count in the requested age group",
+      "listen_for": "under eighteen",
+      "source_url": "https://uscis.gov/sites/default/files/document/forms/n-400.pdf"
+    },
+    {
+      "id": "work-where",
+      "topic": "Work",
+      "mode": "personal",
+      "prompt": "Where do you work now?",
+      "alternate": "Who do you work for now, if you are working?",
+      "expected_response_type": "current work situation; no employment assumed",
+      "listen_for": "employer versus duties",
+      "source_url": "https://uscis.gov/sites/default/files/document/forms/n-400.pdf"
+    },
+    {
+      "id": "work-what",
+      "topic": "Work",
+      "mode": "personal",
+      "prompt": "What do you do at work?",
+      "alternate": "What kind of work do you do?",
+      "expected_response_type": "duties or occupation if applicable",
+      "listen_for": "what versus where",
+      "source_url": "https://uscis.gov/sites/default/files/document/forms/n-400.pdf"
+    },
+    {
+      "id": "trips-count",
+      "topic": "Travel",
+      "mode": "personal",
+      "prompt": "How many trips outside the United States did you take in the past five years?",
+      "alternate": "In the past five years, how many times did you travel outside the United States?",
+      "expected_response_type": "number for the stated period",
+      "listen_for": "how many, not how long",
+      "source_url": "https://www.youtube.com/watch?v=mS8s8JFUhVw"
+    },
+    {
+      "id": "trip-last",
+      "topic": "Travel",
+      "mode": "personal",
+      "prompt": "Where did you go on your most recent trip outside the United States?",
+      "alternate": "Which countries did you visit on your last trip outside the United States?",
+      "expected_response_type": "countries for applicable trip",
+      "listen_for": "last versus longest",
+      "source_url": "https://uscis.gov/sites/default/files/document/forms/n-400.pdf"
+    },
+    {
+      "id": "trip-leave",
+      "topic": "Travel",
+      "mode": "personal",
+      "prompt": "When did you leave the United States on that trip?",
+      "alternate": "What was the date you departed on that trip?",
+      "expected_response_type": "departure date",
+      "listen_for": "left, not returned",
+      "source_url": "https://uscis.gov/sites/default/files/document/forms/n-400.pdf"
+    },
+    {
+      "id": "trip-return",
+      "topic": "Travel",
+      "mode": "personal",
+      "prompt": "When did you come back to the United States?",
+      "alternate": "What date did you return to the United States?",
+      "expected_response_type": "return date",
+      "listen_for": "returned, not departed",
+      "source_url": "https://uscis.gov/sites/default/files/document/forms/n-400.pdf"
+    },
+    {
+      "id": "trip-length",
+      "topic": "Travel",
+      "mode": "personal",
+      "prompt": "How long were you outside the United States on that trip?",
+      "alternate": "What was the length of that trip?",
+      "expected_response_type": "duration",
+      "listen_for": "length, not date",
+      "source_url": "https://www.youtube.com/watch?v=mS8s8JFUhVw"
+    },
+    {
+      "id": "update",
+      "topic": "Changes",
+      "mode": "personal",
+      "prompt": "Has anything on your application changed since you filed it?",
+      "alternate": "Is there anything to update since you submitted your form?",
+      "expected_response_type": "any changes, plus details if applicable",
+      "listen_for": "since filing",
+      "source_url": "https://www.youtube.com/watch?v=mS8s8JFUhVw"
+    },
+    {
+      "id": "review",
+      "topic": "Changes",
+      "mode": "action",
+      "prompt": "Please review these changes before you sign.",
+      "alternate": "Please check that these changes are correct before you sign.",
+      "expected_response_type": "check; correct if necessary",
+      "listen_for": "before",
+      "source_url": "https://www.youtube.com/watch?v=mS8s8JFUhVw"
+    },
+    {
+      "id": "signature",
+      "topic": "Changes",
+      "mode": "action",
+      "prompt": "Please sign here.",
+      "alternate": "Please put your signature here.",
+      "expected_response_type": "signature only after checking",
+      "listen_for": "sign, not print",
+      "source_url": "https://www.youtube.com/watch?v=mS8s8JFUhVw"
+    },
+    {
+      "id": "claim",
+      "topic": "Part 9",
+      "mode": "sensitive",
+      "prompt": "Have you EVER claimed to be a U.S. citizen (in writing or any other way)?",
+      "alternate": null,
+      "expected_response_type": "private truthful response; opt out of storing it",
+      "listen_for": "ever; claim, not become",
+      "source_url": "https://uscis.gov/sites/default/files/document/forms/n-400.pdf"
+    },
+    {
+      "id": "tax",
+      "topic": "Part 9",
+      "mode": "sensitive",
+      "prompt": "Do you currently owe any overdue Federal, state, or local taxes in the United States?",
+      "alternate": null,
+      "expected_response_type": "private truthful response; no assumed answer",
+      "listen_for": "currently; overdue",
+      "source_url": "https://uscis.gov/sites/default/files/document/forms/n-400.pdf"
+    },
+    {
+      "id": "removed",
+      "topic": "Part 9",
+      "mode": "sensitive",
+      "prompt": "Have you EVER been removed or deported from the United States?",
+      "alternate": null,
+      "expected_response_type": "private truthful response; distinguish from proceedings",
+      "listen_for": "ever",
+      "source_url": "https://uscis.gov/sites/default/files/document/forms/n-400.pdf"
+    },
+    {
+      "id": "oath-willing",
+      "topic": "Oath",
+      "mode": "commitment",
+      "prompt": "Are you willing to take the full Oath of Allegiance to the United States?",
+      "alternate": null,
+      "expected_response_type": "understand question and state own willingness",
+      "listen_for": "willing, not already done",
+      "source_url": "https://uscis.gov/sites/default/files/document/forms/n-400.pdf"
+    },
+    {
+      "id": "repair1",
+      "topic": "Repair",
+      "mode": "learner_initiates",
+      "prompt": "You did not hear the question clearly.",
+      "alternate": "Could you repeat the question, please?",
+      "expected_response_type": "ask for repetition, then return to the original question",
+      "listen_for": "repeat versus guess",
+      "source_url": "https://www.uscis.gov/sites/default/files/document/guides/Test_Scoring_Guidelines.pdf"
+    },
+    {
+      "id": "repair2",
+      "topic": "Repair",
+      "mode": "learner_initiates",
+      "prompt": "You heard the words but did not understand the question.",
+      "alternate": "Could you ask that another way, please?",
+      "expected_response_type": "ask for a rephrase, then answer truthfully",
+      "listen_for": "rephrase versus supply answer",
+      "source_url": "https://www.uscis.gov/sites/default/files/document/guides/Test_Scoring_Guidelines.pdf"
+    },
+    {
+      "id": "correct",
+      "topic": "Repair",
+      "mode": "learner_initiates",
+      "prompt": "You just gave the wrong month and now remember the right one.",
+      "alternate": "I need to correct the month I gave you.",
+      "expected_response_type": "volunteer an accurate correction; fictional or actual as appropriate",
+      "listen_for": "correct versus conceal",
+      "source_url": "https://www.youtube.com/watch?v=mS8s8JFUhVw"
+    },
+    {
+      "id": "read",
+      "topic": "Test instructions",
+      "mode": "action",
+      "prompt": "Please read the question out loud.",
+      "alternate": "Please read this sentence aloud.",
+      "expected_response_type": "read it, do not answer it",
+      "listen_for": "read versus respond",
+      "source_url": "https://www.uscis.gov/sites/default/files/document/guides/Test_Scoring_Guidelines.pdf"
+    },
+    {
+      "id": "write",
+      "topic": "Test instructions",
+      "mode": "action",
+      "prompt": "Please write the sentence I say.",
+      "alternate": "Listen to the sentence and write it down.",
+      "expected_response_type": "legible dictation, not a paraphrase",
+      "listen_for": "write versus say",
+      "source_url": "https://www.uscis.gov/sites/default/files/document/guides/Test_Scoring_Guidelines.pdf"
+    }
+  ]
+}

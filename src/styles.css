@@ -1,0 +1,13 @@
+/* Design system from the prototype: black on white, status by fill vs outline, 44px+ touch targets. */
+:root { --fg: #000; --bg: #fff; --muted: #595959; --panel: #f2f2f2; --line: #e6e6e6; }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--fg); font: 16px/1.5 Inter, system-ui, sans-serif; }
+.screen { max-width: 480px; margin: 0 auto; padding: 24px 16px; display: flex; flex-direction: column; gap: 16px; }
+h1 { font-size: 32px; margin: 0; }
+h2 { font-size: 26px; line-height: 1.25; margin: 0; }
+.bn { font-family: "Noto Sans Bengali", sans-serif; color: var(--muted); margin: 0; }
+.muted { color: var(--muted); font-size: 14px; margin: 0; }
+.panel { background: var(--panel); padding: 16px; border-radius: 12px; margin: 0; }
+button { min-height: 44px; font: inherit; font-weight: 600; border: 2px solid var(--fg); background: var(--bg); color: var(--fg); border-radius: 12px; padding: 0 16px; }
+button.primary { min-height: 56px; background: var(--fg); color: var(--bg); }
+button.link { border: 0; padding: 0; align-self: flex-start; }
