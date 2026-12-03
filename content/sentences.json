@@ -1,0 +1,27 @@
+{
+  "_note": "Original practice sentences built from the official USCIS reading and writing vocabulary lists. Not official test items. The first six of each list come from the content pack.",
+  "reading": [
+    "Who lives in the White House?", "When is Flag Day?", "Where does Congress meet?",
+    "What is the capital of the United States?", "What are the colors of the American flag?", "Who was George Washington?",
+    "Who was the first President?", "Who is the Father of Our Country?", "What is the largest state?",
+    "When is Labor Day?", "When is Thanksgiving?", "When is Memorial Day?",
+    "When is Independence Day?", "When is Presidents' Day?", "When is Columbus Day?",
+    "Who was Abraham Lincoln?", "What is on the dollar bill?", "Who can vote?",
+    "Why do people come to America?", "What do we have to pay?", "Who elects Congress?",
+    "How many Senators does Congress have?", "What country is north of the United States?", "What country is south of the United States?",
+    "What state has the most people?", "Where is the White House?", "What is the Bill of Rights?",
+    "Who was the second President?", "What city is the capital of the United States?", "What is one right in the Bill of Rights?"
+  ],
+  "writing": [
+    "We pay taxes.", "We have fifty states.", "Flag Day is in June.",
+    "The flag is red, white, and blue.", "Washington was the first President.", "Labor Day is in September.",
+    "Adams was the second President.", "Lincoln was President during the Civil War.", "Washington is the Father of Our Country.",
+    "The President lives in the White House.", "Congress meets in Washington, D.C.", "Citizens have the right to vote.",
+    "Citizens can vote.", "People want to be free.", "Alaska is the largest state.",
+    "California has the most people.", "Canada is north of the United States.", "Mexico is south of the United States.",
+    "Memorial Day is in May.", "Independence Day is in July.", "Columbus Day is in October.",
+    "Thanksgiving is in November.", "Presidents' Day is in February.", "Washington is on the dollar bill.",
+    "Delaware was the first state.", "New York City was the first capital.", "We have freedom of speech.",
+    "Congress has one hundred Senators.", "The American Indians lived here first.", "We elect the President."
+  ]
+}

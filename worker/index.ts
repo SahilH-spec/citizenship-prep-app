@@ -1,18 +1,19 @@
 /**
- * Cloudflare Worker: serves the built app from ./dist (via the ASSETS binding)
- * and handles /api/* routes. API keys come from Worker secrets and never reach the browser.
+ * Cloudflare Worker: serves the built app from ./dist (ASSETS binding) and the /api/* routes.
+ * API keys come from Worker secrets and never reach the browser.
  */
-export interface Env {
-  ASSETS: Fetcher;
-  ANTHROPIC_API_KEY?: string;
-  ELEVENLABS_API_KEY?: string;
-}
+import { type Env, fail, json } from "./env";
+import { stt, tts } from "./elevenlabs";
+import { gradeWriting, interviewReport, interviewTurn } from "./claude";
 
-const json = (data: unknown, status = 200) =>
-  new Response(JSON.stringify(data), {
-    status,
-    headers: { "content-type": "application/json; charset=utf-8" },
-  });
+type Handler = (req: Request, env: Env) => Promise<Response>;
+const POST: Record<string, Handler> = {
+  "/api/tts": tts,
+  "/api/stt": stt,
+  "/api/grade/writing": gradeWriting,
+  "/api/interview/turn": interviewTurn,
+  "/api/interview/report": interviewReport,
+};
 
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
@@ -26,13 +27,15 @@ export default {
       });
     }
 
-    // Planned routes (build plan Steps 2 and 3):
-    //   POST /api/grade/writing   handwriting image -> Claude vision grade
-    //   POST /api/stt             audio -> ElevenLabs Scribe v3 transcript
-    //   POST /api/interview/token ElevenLabs agent session
-    //   POST /api/interview/report transcript -> Claude feedback
     if (url.pathname.startsWith("/api/")) {
-      return json({ error: "not_implemented", path: url.pathname }, 501);
+      const handler = POST[url.pathname];
+      if (!handler) return fail(404, "not_found");
+      if (request.method !== "POST") return fail(405, "method_not_allowed");
+      try {
+        return await handler(request, env);
+      } catch (e) {
+        return fail(500, "server_error", e instanceof Error ? e.message : String(e));
+      }
     }
 
     return env.ASSETS.fetch(request);

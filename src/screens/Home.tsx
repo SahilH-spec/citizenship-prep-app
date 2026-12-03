@@ -1,8 +1,9 @@
 import { useRef, useState } from "react";
 import { stats, studyQueue } from "../lib/srs";
 import { exportProgress, importProgress, loadProgress } from "../lib/storage";
+import { gates } from "./Readiness";
 
-export type Screen = "study" | "mock" | "diagnostic";
+export type Screen = "study" | "mock" | "diagnostic" | "reading" | "writing" | "listening" | "facts" | "interview" | "readiness";
 type Props = { go: (screen: Screen) => void };
 
 export function Home({ go }: Props) {
@@ -11,6 +12,7 @@ export function Home({ go }: Props) {
   const file = useRef<HTMLInputElement>(null);
   const s = stats(progress);
   const dueToday = studyQueue(progress).length;
+  const ready = gates(progress).filter((g) => g.passed).length;
   const lastMocks = progress.mocks.filter((m) => m.mode === "mock").slice(-3);
 
   const restore = async (f?: File) => {
@@ -39,7 +41,22 @@ export function Home({ go }: Props) {
       <button className="primary" onClick={() => go("study")}>Study flashcards ({dueToday} today)</button>
       <button onClick={() => go("mock")}>Mock civics test</button>
       <button onClick={() => go("diagnostic")}>Practice all 20 questions</button>
-      <p className="muted">Reading, writing, and the mock interview are coming next.</p>
+
+      <section className="panel">
+        <h3>English</h3>
+        <p className="bn">ইংরেজি পড়া, লেখা ও শোনা</p>
+      </section>
+      <button onClick={() => go("reading")}>Reading test</button>
+      <button onClick={() => go("writing")}>Writing test</button>
+      <button onClick={() => go("listening")}>Listening practice</button>
+
+      <section className="panel">
+        <h3>Interview</h3>
+        <p className="bn">সাক্ষাৎকারের অনুশীলন</p>
+      </section>
+      <button className="primary" onClick={() => go("interview")}>Mock interview with the officer</button>
+      <button onClick={() => go("facts")}>My N-400 answers</button>
+      <button onClick={() => go("readiness")}>Am I ready? ({ready} of 4)</button>
 
       <section className="row">
         <button onClick={exportProgress}>Back up progress</button>
