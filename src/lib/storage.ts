@@ -14,13 +14,46 @@ export interface MockResult {
   missedIds: number[];
 }
 
+/** One English test set (up to 3 sentences; stops at the first pass, like the real test). */
+export interface EnglishResult {
+  date: string;
+  passed: boolean;
+  tries: number;
+}
+
+export interface InterviewResult {
+  date: string;
+  mode: "practice" | "real";
+  turns: number;
+  understoodWithoutHelp: number;
+  clear: number;
+  mismatches: number;
+  summary_en?: string;
+  summary_bn?: string;
+  practice_next?: { en: string; bn: string }[];
+}
+
 export interface Progress {
   /** Leitner box (1-5) per question id, plus the date the card is next due. */
   cards: Record<string, { box: number; due: string }>;
   mocks: MockResult[];
+  reading: EnglishResult[];
+  writing: EnglishResult[];
+  interviews: InterviewResult[];
+  /** Listening drill: scene id -> how she understood it last time. */
+  listening: Record<string, "first" | "repeat" | "text">;
+  /** Private N-400 practice facts. Stay on this phone; sent only to the interview officer when a mock interview runs. */
+  facts: Record<string, string>;
 }
 
-const empty = (): Progress => ({ cards: {}, mocks: [] });
+const empty = (): Progress => ({ cards: {}, mocks: [], reading: [], writing: [], interviews: [], listening: {}, facts: {} });
+
+/** Load, change, and save in one step. */
+export function updateProgress(change: (p: Progress) => Progress): Progress {
+  const next = change(loadProgress());
+  saveProgress(next);
+  return next;
+}
 
 export function loadProgress(): Progress {
   try {

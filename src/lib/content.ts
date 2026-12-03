@@ -21,6 +21,7 @@ interface LocationEntry {
   until?: string;
   answers: string[];
   verified: boolean;
+  expected?: boolean;
   note?: string;
   source?: string;
 }
@@ -30,7 +31,14 @@ export const civicsRules = (civics as unknown as {
   rules: { max_questions: number; pass_after_correct: number; stop_after_incorrect: number };
 }).rules;
 
-const locationAnswers = (location as { answers: Record<string, LocationEntry[]> }).answers;
+const loc = location as { study_from?: string; answers: Record<string, LocationEntry[]> };
+const locationAnswers = loc.answers;
+
+/** Her interview will be after the January 2027 changes, so study the new officeholders. */
+export function studyDate(): string {
+  const t = today();
+  return loc.study_from && loc.study_from > t ? loc.study_from : t;
+}
 
 export interface ResolvedAnswer {
   answers: string[];
@@ -46,7 +54,7 @@ export function today(): string {
 }
 
 /** The answers to study and grade against for a question on a given date. */
-export function answersFor(q: CivicsQuestion, date = today()): ResolvedAnswer {
+export function answersFor(q: CivicsQuestion, date = studyDate()): ResolvedAnswer {
   if (!q.dynamic) return { answers: q.answers, gradable: true };
   const entry = (locationAnswers[q.dynamic.key] ?? []).find(
     (e) => (!e.from || date >= e.from) && (!e.until || date < e.until),
@@ -54,5 +62,5 @@ export function answersFor(q: CivicsQuestion, date = today()): ResolvedAnswer {
   if (!entry || entry.answers.length === 0) {
     return { answers: [], gradable: false, note: entry?.note ?? "This answer has not been looked up yet." };
   }
-  return { answers: entry.answers, gradable: entry.verified, note: entry.note };
+  return { answers: entry.answers, gradable: entry.verified || !!entry.expected, note: entry.note };
 }

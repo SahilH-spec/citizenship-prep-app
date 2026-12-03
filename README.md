@@ -29,8 +29,33 @@ The app deploys to `https://citizenship-prep-app.<your-subdomain>.workers.dev`.
 
 **Never commit API keys** to this repo, even though it is private.
 
+## Optional Worker variables
+
+Set these as plain variables (not secrets) only if you want to change the defaults:
+
+- `ELEVENLABS_VOICE_ID` (or `ELEVEN_LABS_VOICE`): the officer's voice. Default `JBFqnCBsd6RMkjVDRZzb`. Pick any voice in your ElevenLabs Voice Library and paste its ID.
+- `ELEVENLABS_TTS_MODEL`: default `eleven_v4_turbo`.
+- `ELEVENLABS_STT_MODEL`: default `scribe_v3`.
+
+## API routes (all served by the one Worker)
+
+| Route | What it does |
+|---|---|
+| `GET /api/health` | Shows whether both keys are set |
+| `POST /api/tts` | ElevenLabs voice for the officer (falls back to the phone's voice if it fails) |
+| `POST /api/stt` | ElevenLabs Scribe speech to text |
+| `POST /api/grade/writing` | Claude reads the handwriting pad and grades it like USCIS |
+| `POST /api/interview/turn` | Claude plays the officer, one turn at a time |
+| `POST /api/interview/report` | Claude writes the feedback after an interview |
+
+The mock interview runs as: Scribe turns her answer into text, Claude decides what the officer says, and ElevenLabs speaks it. The app fixes the interview order (N-400 items, Part 9 "Have you ever" questions in exact wording, 3 civics questions), so Claude only phrases and checks.
+
+## Privacy
+
+Progress and the N-400 practice answers stay in the phone's storage (back up with the Home screen button). The N-400 answers are sent to `/api/interview/turn` only while a mock interview runs, and are not saved on the server. Never enter A-Number, SSN, or passport numbers.
+
 ## Build plan
 
-See the project's step-by-step build plan. Current status: Step 1 done (civics flashcards with spaced repetition, mock test, progress on device, `content/location.json`). Next: Step 2, reading, writing pad, listening drills.
+All screens are built: civics flashcards and mock test, reading test, writing test with the handwriting pad, listening drills, N-400 practice answers, AI mock interview with feedback, and the readiness check.
 
-**Update `content/location.json`** after Jan 3, 2027 (new representative and Speaker) and after the Texas governor takes office. Entries with `"verified": false` are left out of mock tests until confirmed.
+**Civics uses the officeholders from Jan 20, 2027 on** (`study_from` in `content/location.json`), since her interview will be after that. Update the file after Jan 3, 2027 to confirm the Speaker,. Her new representative (Lance Gooden, TX-5) is confirmed. Entries with `"verified": false` are left out of mock tests until confirmed.
