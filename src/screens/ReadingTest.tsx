@@ -1,6 +1,6 @@
 import { useMemo, useRef, useState } from "react";
 import { checkReading, pick, readingSentences } from "../lib/english";
-import { transcribe } from "../lib/api";
+import { why, transcribe } from "../lib/api";
 import { Recorder } from "../lib/recorder";
 import { today } from "../lib/content";
 import { updateProgress } from "../lib/storage";
@@ -38,11 +38,11 @@ export function ReadingTest({ back }: Props) {
       setHeard(text);
       setMissed(r.missed);
       setPassed(r.passed);
-    } catch {
+    } catch (e) {
       setHeard("");
       setMissed([]);
       setPassed(false);
-      setError("Could not check the recording. A helper can decide below.");
+      setError(`Could not check the recording. A helper can decide below. (${why(e)})`);
     }
     setStage("result");
   };

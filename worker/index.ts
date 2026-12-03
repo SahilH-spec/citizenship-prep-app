@@ -6,6 +6,26 @@ import { type Env, fail, json } from "./env";
 import { stt, tts } from "./elevenlabs";
 import { gradeWriting, interviewReport, interviewTurn } from "./claude";
 
+/** Free read-only calls that show whether each key works. Never returns the keys. */
+async function checkKeys(env: Env) {
+  const probe = async (url: string, headers: Record<string, string>) => {
+    try {
+      const r = await fetch(url, { headers });
+      return r.ok ? "works" : `rejected (${r.status}): ${(await r.text()).slice(0, 200)}`;
+    } catch (e) {
+      return `unreachable: ${e instanceof Error ? e.message : String(e)}`;
+    }
+  };
+  return {
+    anthropic: env.ANTHROPIC_API_KEY
+      ? await probe("https://api.anthropic.com/v1/models?limit=1", { "x-api-key": env.ANTHROPIC_API_KEY.trim(), "anthropic-version": "2023-06-01" })
+      : "missing",
+    elevenlabs: env.ELEVENLABS_API_KEY
+      ? await probe("https://api.elevenlabs.io/v1/models", { "xi-api-key": env.ELEVENLABS_API_KEY.trim() })
+      : "missing",
+  };
+}
+
 type Handler = (req: Request, env: Env) => Promise<Response>;
 const POST: Record<string, Handler> = {
   "/api/tts": tts,
@@ -20,10 +40,14 @@ export default {
     const url = new URL(request.url);
 
     if (url.pathname === "/api/health") {
+      // ?check=1 also tries each key with a free, read-only call, so a wrong key shows up here.
+      const deep = url.searchParams.has("check");
       return json({
         ok: true,
         anthropicKeySet: Boolean(env.ANTHROPIC_API_KEY),
         elevenlabsKeySet: Boolean(env.ELEVENLABS_API_KEY),
+        voiceId: env.ELEVENLABS_VOICE_ID || env.ELEVEN_LABS_VOICE || "default",
+        ...(deep ? await checkKeys(env) : {}),
       });
     }
 

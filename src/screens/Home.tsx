@@ -1,4 +1,5 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { checkHealth, type Health } from "../lib/api";
 import { stats, studyQueue } from "../lib/srs";
 import { exportProgress, importProgress, loadProgress } from "../lib/storage";
 import { gates } from "./Readiness";
@@ -10,6 +11,10 @@ export function Home({ go }: Props) {
   const [progress, setProgress] = useState(loadProgress);
   const [msg, setMsg] = useState("");
   const file = useRef<HTMLInputElement>(null);
+  const [health, setHealth] = useState<Health | "error" | null>(null);
+  useEffect(() => {
+    checkHealth().then(setHealth, () => setHealth("error"));
+  }, []);
   const s = stats(progress);
   const dueToday = studyQueue(progress).length;
   const ready = gates(progress).filter((g) => g.passed).length;
@@ -64,6 +69,22 @@ export function Home({ go }: Props) {
         <input ref={file} type="file" accept="application/json" hidden onChange={(e) => restore(e.target.files?.[0])} />
       </section>
       {msg && <p className="muted">{msg}</p>}
+
+      <details>
+        <summary>AI connection {health === null ? "…" : health !== "error" && health.anthropic === "works" && health.elevenlabs === "works" ? "✓" : "⚠"}</summary>
+        {health === "error" ? (
+          <p className="warn">Could not reach the app's server.</p>
+        ) : health && (
+          <div className="panel">
+            <p>Claude (officer, writing grades): <b>{health.anthropic ?? (health.anthropicKeySet ? "set" : "missing")}</b></p>
+            <p>ElevenLabs (voice, speech to text): <b>{health.elevenlabs ?? (health.elevenlabsKeySet ? "set" : "missing")}</b></p>
+            <p className="muted">Voice ID: {health.voiceId}</p>
+            {(health.anthropic === "missing" || health.elevenlabs === "missing") && (
+              <p className="muted">Add the missing key in Cloudflare: Workers → citizenship-prep-app → Settings → Variables and Secrets, type Secret, named exactly ANTHROPIC_API_KEY or ELEVENLABS_API_KEY.</p>
+            )}
+          </div>
+        )}
+      </details>
     </main>
   );
 }

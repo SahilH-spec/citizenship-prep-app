@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { answersFor, civicsQuestions, today } from "../lib/content";
 import { officerScenes } from "../lib/scenes";
-import { interviewReport, interviewTurn, say, stopSpeaking, transcribe, type InterviewReport, type TurnEval } from "../lib/api";
+import { why, interviewReport, interviewTurn, say, stopSpeaking, transcribe, type InterviewReport, type TurnEval } from "../lib/api";
 import { Recorder } from "../lib/recorder";
 import { loadProgress, updateProgress, type InterviewResult } from "../lib/storage";
 import { pick } from "../lib/english";
@@ -81,9 +81,9 @@ export function Interview({ back, openFacts }: Props) {
         return finish(next);
       }
       await say(t.say, { slow: mode === "practice" });
-    } catch {
+    } catch (e) {
       setBusy(false);
-      setError("The officer could not answer. Check the connection and tap Try again.");
+      setError(`The officer could not answer. Tap Try again. (${why(e)})`);
     }
   };
 
@@ -112,8 +112,8 @@ export function Interview({ back, openFacts }: Props) {
     setBusy(true);
     try {
       setDraft(await transcribe(await rec.current.stop()));
-    } catch {
-      setError("Could not hear that. Try again, or type your answer.");
+    } catch (e) {
+      setError(`Could not hear that. Try again, or type your answer. (${why(e)})`);
     }
     setBusy(false);
   };

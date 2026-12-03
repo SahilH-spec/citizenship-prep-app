@@ -8,7 +8,7 @@ const MODEL = "claude-opus-5-5";
 const FALLBACK = { betas: ["server-side-fallback-2026-07-01"], fallbacks: "default" as const };
 
 function client(env: Env) {
-  return new Anthropic({ apiKey: env.ANTHROPIC_API_KEY });
+  return new Anthropic({ apiKey: env.ANTHROPIC_API_KEY?.trim() });
 }
 
 async function parse<T extends z.ZodType>(
