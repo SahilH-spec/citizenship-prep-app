@@ -12,6 +12,10 @@ export interface MockResult {
   asked: number;
   passed: boolean;
   missedIds: number[];
+  /** Points: 1 per right answer, ½ when Bangla help was on. Pass at 12. */
+  points?: number;
+  bangla?: boolean;
+  byTopic?: Record<string, { right: number; asked: number }>;
 }
 
 /** One English test set (up to 3 sentences; stops at the first pass, like the real test). */
@@ -19,6 +23,9 @@ export interface EnglishResult {
   date: string;
   passed: boolean;
   tries: number;
+  bangla?: boolean;
+  /** Words the officer may not hear (reading) or the last feedback (writing), for the practice plan. */
+  notes?: string[];
 }
 
 export interface InterviewResult {
@@ -31,6 +38,16 @@ export interface InterviewResult {
   summary_en?: string;
   summary_bn?: string;
   practice_next?: { en: string; bn: string }[];
+  bangla?: boolean;
+  minutes?: number;
+  moments?: { question: string; issue: string; better: string; tip_bn: string }[];
+}
+
+export interface Settings {
+  name: string;
+  /** Bangla help on every screen. Results made with it count less toward readiness. */
+  bangla: boolean;
+  interviewDate: string;
 }
 
 export interface Progress {
@@ -44,9 +61,17 @@ export interface Progress {
   listening: Record<string, "first" | "repeat" | "text">;
   /** Private N-400 practice facts. Stay on this phone; sent only to the interview officer when a mock interview runs. */
   facts: Record<string, string>;
+  /** Extra application items she adds herself (label + answer). */
+  customFacts: { label: string; value: string }[];
+  settings: Settings;
+  /** Last "what to practice next" from Claude, reused until her results change. */
+  plan?: { key: string; items: { part: string; en: string; bn: string }[] };
 }
 
-const empty = (): Progress => ({ cards: {}, mocks: [], reading: [], writing: [], interviews: [], listening: {}, facts: {} });
+const empty = (): Progress => ({
+  cards: {}, mocks: [], reading: [], writing: [], interviews: [], listening: {}, facts: {}, customFacts: [],
+  settings: { name: "", bangla: false, interviewDate: "" },
+});
 
 /** Load, change, and save in one step. */
 export function updateProgress(change: (p: Progress) => Progress): Progress {
@@ -58,7 +83,9 @@ export function updateProgress(change: (p: Progress) => Progress): Progress {
 export function loadProgress(): Progress {
   try {
     const raw = localStorage.getItem(KEY);
-    return raw ? { ...empty(), ...JSON.parse(raw) } : empty();
+    if (!raw) return empty();
+    const data = JSON.parse(raw);
+    return { ...empty(), ...data, settings: { ...empty().settings, ...(data.settings ?? {}) } };
   } catch {
     return empty();
   }

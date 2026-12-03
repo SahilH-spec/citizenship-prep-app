@@ -2,6 +2,7 @@ import { useState } from "react";
 import { officerScenes, repairScenes } from "../lib/scenes";
 import { say } from "../lib/api";
 import { loadProgress, updateProgress } from "../lib/storage";
+import { Bn, Header, Segmented } from "../components/ui";
 
 type Props = { back: () => void };
 
@@ -36,16 +37,13 @@ export function Listening({ back }: Props) {
 
   return (
     <main className="screen">
-      <button className="link" onClick={back}>← Back</button>
-      <div className="row">
-        <button className={tab === "listen" ? "primary" : ""} onClick={() => setTab("listen")}>Listen</button>
-        <button className={tab === "repair" ? "primary" : ""} onClick={() => setTab("repair")}>Asking for help</button>
-      </div>
+      <Header title="Listening" back={back} />
+      <Segmented value={tab} onChange={setTab} options={[{ value: "listen", label: "Listen" }, { value: "repair", label: "Asking for help" }]} />
 
       {tab === "repair" ? (
         <>
           <p>Practice these sentences out loud. It is OK to ask the officer for help.</p>
-          <p className="bn">অফিসারের কাছে সাহায্য চাওয়া ঠিক আছে।</p>
+          <Bn>অফিসারের কাছে সাহায্য চাওয়া ঠিক আছে।</Bn>
           {repairScenes.map((r) => (
             <div key={r.id} className="panel">
               <p className="muted">{r.prompt}</p>
@@ -58,7 +56,7 @@ export function Listening({ back }: Props) {
         <>
           <p className="muted">{s.topic} · Listen for: {s.listen_for}</p>
           <p>Listen to the officer. Answer out loud, as yourself.</p>
-          <p className="bn">অফিসারের কথা শুনুন। নিজের মতো করে উত্তর দিন।</p>
+          <Bn>অফিসারের কথা শুনুন। নিজের মতো করে উত্তর দিন।</Bn>
           <div className="row">
             <button className="primary" onClick={() => play()}>▶ {plays ? "Play again" : "Play"}</button>
             <button onClick={() => play(true)}>Slower</button>

@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { loadProgress, updateProgress } from "../lib/storage";
+import { Header } from "../components/ui";
 
 type Props = { back: () => void };
 
@@ -25,17 +26,21 @@ export const FACT_FIELDS: { key: string; label: string; bn: string; hint?: strin
 
 export function Facts({ back }: Props) {
   const [facts, setFacts] = useState(() => loadProgress().facts);
+  const [custom, setCustom] = useState(() => loadProgress().customFacts);
   const [saved, setSaved] = useState(false);
 
   const save = () => {
-    updateProgress((p) => ({ ...p, facts }));
+    updateProgress((p) => ({ ...p, facts, customFacts: custom.filter((c) => c.label.trim() || c.value.trim()) }));
     setSaved(true);
+  };
+  const editCustom = (i: number, change: Partial<{ label: string; value: string }>) => {
+    setSaved(false);
+    setCustom(custom.map((c, k) => (k === i ? { ...c, ...change } : c)));
   };
 
   return (
     <main className="screen">
-      <button className="link" onClick={back}>← Back</button>
-      <h2>My application facts</h2>
+      <Header title="My application" back={back} />
       <p className="bn">আমার আবেদনের তথ্য</p>
       <div className="panel">
         <p>Fill in only what you want to practice. Check it against your filed N-400.</p>
@@ -58,8 +63,18 @@ export function Facts({ back }: Props) {
           />
         </label>
       ))}
+      <h3>More items from my application</h3>
+      <p className="muted small">Add anything else from your N-400 you want the officer to ask about, like your spouse's name, your job title, or a trip.</p>
+      {custom.map((c, i) => (
+        <div key={i} className="panel">
+          <input value={c.label} onChange={(e) => editCustom(i, { label: e.target.value })} placeholder="What it is (e.g. Spouse's name)" />
+          <input value={c.value} onChange={(e) => editCustom(i, { value: e.target.value })} placeholder="Your answer" />
+          <button className="link" onClick={() => { setSaved(false); setCustom(custom.filter((_, k) => k !== i)); }}>Remove</button>
+        </div>
+      ))}
+      <button onClick={() => { setSaved(false); setCustom([...custom, { label: "", value: "" }]); }}>+ Add an item</button>
       <button className="primary" onClick={save}>{saved ? "Saved ✓" : "Save"}</button>
-      <button onClick={() => { setFacts({}); updateProgress((p) => ({ ...p, facts: {} })); }}>Delete all facts</button>
+      <button onClick={() => { setFacts({}); setCustom([]); updateProgress((p) => ({ ...p, facts: {}, customFacts: [] })); }}>Delete all facts</button>
     </main>
   );
 }

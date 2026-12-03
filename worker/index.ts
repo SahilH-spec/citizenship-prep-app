@@ -4,7 +4,7 @@
  */
 import { type Env, fail, json } from "./env";
 import { stt, tts } from "./elevenlabs";
-import { gradeWriting, interviewReport, interviewTurn } from "./claude";
+import { bangla, gradeCivics, gradeWriting, interviewReport, interviewTurn, plan, readingTip } from "./claude";
 
 /** Free read-only calls that show whether each key works. Never returns the keys. */
 async function checkKeys(env: Env) {
@@ -31,6 +31,10 @@ const POST: Record<string, Handler> = {
   "/api/tts": tts,
   "/api/stt": stt,
   "/api/grade/writing": gradeWriting,
+  "/api/grade/civics": gradeCivics,
+  "/api/grade/reading": readingTip,
+  "/api/bangla": bangla,
+  "/api/plan": plan,
   "/api/interview/turn": interviewTurn,
   "/api/interview/report": interviewReport,
 };
