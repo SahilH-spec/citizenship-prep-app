@@ -1,6 +1,6 @@
 import { useMemo, useRef, useState } from "react";
 import { pick, writingSentences } from "../lib/english";
-import { gradeWriting, say, type WritingGrade } from "../lib/api";
+import { why, gradeWriting, say, type WritingGrade } from "../lib/api";
 import { today } from "../lib/content";
 import { updateProgress } from "../lib/storage";
 import { WritingPad, type WritingPadHandle } from "../components/WritingPad";
@@ -24,8 +24,8 @@ export function WritingTest({ back }: Props) {
     setError("");
     try {
       setGrade(await gradeWriting(pad.current.toDataURL(), sentence));
-    } catch {
-      setError("Could not check the writing right now. Compare it yourself with the sentence below.");
+    } catch (e) {
+      setError(`Could not check the writing right now. Compare it yourself with the sentence below. (${why(e)})`);
       setGrade({ read_as: "", legible: true, passed: false, feedback_en: "", feedback_bn: "" });
     }
     setBusy(false);

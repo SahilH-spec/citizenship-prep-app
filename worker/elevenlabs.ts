@@ -14,7 +14,7 @@ export async function tts(req: Request, env: Env): Promise<Response> {
   const voice = (env.ELEVENLABS_VOICE_ID || env.ELEVEN_LABS_VOICE || DEFAULT_VOICE).trim();
   const r = await fetch(`${API}/text-to-speech/${voice}?output_format=mp3_44100_64`, {
     method: "POST",
-    headers: { "xi-api-key": env.ELEVENLABS_API_KEY, "content-type": "application/json" },
+    headers: { "xi-api-key": env.ELEVENLABS_API_KEY.trim(), "content-type": "application/json" },
     body: JSON.stringify({
       text,
       model_id: env.ELEVENLABS_TTS_MODEL || DEFAULT_TTS_MODEL,
@@ -39,7 +39,7 @@ export async function stt(req: Request, env: Env): Promise<Response> {
   out.append("tag_audio_events", "false");
   const r = await fetch(`${API}/speech-to-text`, {
     method: "POST",
-    headers: { "xi-api-key": env.ELEVENLABS_API_KEY },
+    headers: { "xi-api-key": env.ELEVENLABS_API_KEY.trim() },
     body: out,
   });
   if (!r.ok) return fail(502, "stt_failed", await r.text());

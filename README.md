@@ -24,7 +24,7 @@ The app deploys to `https://citizenship-prep-app.<your-subdomain>.workers.dev`.
 2. **Worker secrets** (Cloudflare dashboard → Workers → citizenship-prep-app → Settings → Variables and Secrets), type "Secret":
    - `ANTHROPIC_API_KEY`
    - `ELEVENLABS_API_KEY`
-   Check they are set: open `/api/health` on the deployed site.
+   Check they work: on the Home screen, open "AI connection" at the bottom (or visit `/api/health?check=1`).
 3. **Lock it down:** Workers → citizenship-prep-app → Settings → Domains & Routes → enable Cloudflare Access on the `workers.dev` route, and allow only your family's email addresses. This stops strangers from spending API credits.
 
 **Never commit API keys** to this repo, even though it is private.

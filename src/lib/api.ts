@@ -9,7 +9,7 @@ async function post<T>(path: string, body: unknown): Promise<T> {
   });
   if (!r.ok) {
     const e = (await r.json().catch(() => ({}))) as { error?: string; detail?: string };
-    throw new Error(e.error ?? `HTTP ${r.status}`);
+    throw new Error([e.error ?? `HTTP ${r.status}`, e.detail].filter(Boolean).join(": ").slice(0, 300));
   }
   return r.json() as Promise<T>;
 }
@@ -89,3 +89,21 @@ export interface InterviewReport {
   practice_next: { en: string; bn: string }[];
 }
 export const interviewReport = (body: unknown) => post<InterviewReport>("/api/interview/report", body);
+
+export interface Health {
+  anthropicKeySet: boolean;
+  elevenlabsKeySet: boolean;
+  voiceId: string;
+  anthropic?: string;
+  elevenlabs?: string;
+}
+
+/** Ask the Worker whether both keys are set and accepted. */
+export async function checkHealth(): Promise<Health> {
+  const r = await fetch("/api/health?check=1");
+  if (!r.ok) throw new Error(`HTTP ${r.status}`);
+  return r.json() as Promise<Health>;
+}
+
+/** Short technical reason for an error, shown in brackets so problems can be reported. */
+export const why = (e: unknown) => (e instanceof Error ? e.message : String(e)).slice(0, 200);
