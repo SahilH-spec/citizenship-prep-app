@@ -31,4 +31,6 @@ The app deploys to `https://citizenship-prep-app.<your-subdomain>.workers.dev`.
 
 ## Build plan
 
-See the project's step-by-step build plan. Current status: Step 1 skeleton (home screen, civics flashcards with read-aloud). Next: spaced repetition, civics mock test, Dallas `location.json`, progress saved on device.
+See the project's step-by-step build plan. Current status: Step 1 done (civics flashcards with spaced repetition, mock test, progress on device, `content/location.json`). Next: Step 2, reading, writing pad, listening drills.
+
+**Update `content/location.json`** after Jan 3, 2027 (new representative and Speaker) and after the Texas governor takes office. Entries with `"verified": false` are left out of mock tests until confirmed.
