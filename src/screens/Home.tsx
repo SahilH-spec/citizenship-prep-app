@@ -1,86 +1,150 @@
 import { useEffect, useRef, useState } from "react";
 import { checkHealth, type Health } from "../lib/api";
-import { stats, studyQueue } from "../lib/srs";
+import { isReady, parts, todayPlan, weakest } from "../lib/readiness";
+import { useSettings } from "../lib/settings";
 import { exportProgress, importProgress, loadProgress } from "../lib/storage";
-import { gates } from "./Readiness";
+import { BanglaToggle, Bar, Bn, Icon } from "../components/ui";
 
-export type Screen = "study" | "mock" | "diagnostic" | "reading" | "writing" | "listening" | "facts" | "interview" | "readiness";
+export type Screen = "civics" | "reading" | "writing" | "listening" | "facts" | "interview" | "readiness";
 type Props = { go: (screen: Screen) => void };
 
 export function Home({ go }: Props) {
+  const settings = useSettings();
   const [progress, setProgress] = useState(loadProgress);
   const [msg, setMsg] = useState("");
+  const [editName, setEditName] = useState(false);
+  const [nameDraft, setNameDraft] = useState(settings.name);
   const file = useRef<HTMLInputElement>(null);
   const [health, setHealth] = useState<Health | "error" | null>(null);
   useEffect(() => {
     checkHealth().then(setHealth, () => setHealth("error"));
   }, []);
-  const s = stats(progress);
-  const dueToday = studyQueue(progress).length;
-  const ready = gates(progress).filter((g) => g.passed).length;
-  const lastMocks = progress.mocks.filter((m) => m.mode === "mock").slice(-3);
+
+  const ps = parts(progress);
+  const ready = isReady(ps);
+  const focus = weakest(ps);
+  const plan = todayPlan(progress);
+  const name = settings.name || progress.facts.legal_name?.split(" ")[0] || "";
+  const factCount = Object.values(progress.facts).filter((v) => v?.trim()).length + progress.customFacts.length;
+  const aiOk = health && health !== "error" && health.anthropic === "works" && health.elevenlabs === "works";
 
   const restore = async (f?: File) => {
     if (!f) return;
     const ok = await importProgress(f);
     setMsg(ok ? "Progress restored." : "That file is not a progress backup.");
-    if (ok) setProgress(loadProgress());
+    if (ok) {
+      setProgress(loadProgress());
+      settings.set(loadProgress().settings);
+    }
   };
 
   return (
     <main className="screen">
-      <h1>Citizenship Prep</h1>
-      <p className="bn">নাগরিকত্ব পরীক্ষার প্রস্তুতি</p>
+      <div className="row between">
+        <div className="hello">
+          <small>Citizenship Prep</small>
+          {editName ? (
+            <form className="row" onSubmit={(e) => { e.preventDefault(); settings.set({ name: nameDraft.trim() }); setEditName(false); }}>
+              <input autoFocus value={nameDraft} onChange={(e) => setNameDraft(e.target.value)} placeholder="Your first name" aria-label="Your first name" />
+              <button className="primary" type="submit">Save</button>
+            </form>
+          ) : (
+            <h1 onClick={() => setEditName(true)}>Hello{name ? `, ${name}` : ""}</h1>
+          )}
+          {!name && !editName && <button className="link small" onClick={() => setEditName(true)}>Add your name</button>}
+        </div>
+        <BanglaToggle />
+      </div>
+      <Bn>বাংলা সাহায্য চালু আছে। সাহায্য নিয়ে করা অনুশীলন প্রস্তুতিতে অর্ধেক গোনা হয়।</Bn>
 
-      <section className="panel">
-        <h3>Civics</h3>
-        <p>{s.mastered} of {s.total} questions learned well · {s.seen} started</p>
-        <div className="bar"><div style={{ width: `${(s.mastered / s.total) * 100}%` }} /></div>
-        {lastMocks.length > 0 && (
-          <p className="muted">
-            Last mock tests: {lastMocks.map((m) => `${m.correct}/${m.asked}${m.passed ? " ✓" : ""}`).join(" · ")}
-          </p>
-        )}
+      <button className="card" onClick={() => go("readiness")}>
+        <div className="row between">
+          <div>
+            <p className="muted">Interview readiness</p>
+            <h2>{ready ? "Ready" : "Not ready yet"}</h2>
+          </div>
+          <Icon name="next" />
+        </div>
+        <div className="minibars">
+          {ps.map((x) => (
+            <div key={x.key}>
+              <div className="row between"><span>{x.key === "interview" ? "Interview" : x.label}</span><span>{Math.round(x.score)}%</span></div>
+              <Bar value={x.score} />
+            </div>
+          ))}
+        </div>
+        {!ready && <p className="muted">Focus next: {focus.label}</p>}
+      </button>
+
+      <div className="tiles">
+        <button className="tile" onClick={() => go("civics")}>
+          <Icon name="book" />
+          <span><b>Civics</b><span className="bn">নাগরিক জ্ঞান</span></span>
+        </button>
+        <button className="tile" onClick={() => go("reading")}>
+          <Icon name="eye" />
+          <span><b>Reading</b><span className="bn">পড়া</span></span>
+        </button>
+        <button className="tile" onClick={() => go("writing")}>
+          <Icon name="pencil" />
+          <span><b>Writing</b><span className="bn">লেখা</span></span>
+        </button>
+        <button className="tile dark" onClick={() => go("interview")}>
+          <Icon name="chat" />
+          <span><b>Mock interview</b><span className="bn">মক ইন্টারভিউ</span></span>
+        </button>
+      </div>
+      <button className="listrow" onClick={() => go("listening")}>
+        <Icon name="ear" />
+        <span>Listening practice <span className="bn small">শোনার অনুশীলন</span></span>
+        <Icon name="next" />
+      </button>
+
+      <section className="stack">
+        <h3>Today’s plan</h3>
+        <ul className="checks">
+          {plan.map((x) => (
+            <li key={x.en} className={x.done ? "done" : ""}>
+              <span className="box">{x.done && <Icon name="check" size={14} />}</span>
+              <span>{x.en}</span>
+            </li>
+          ))}
+        </ul>
       </section>
 
-      <button className="primary" onClick={() => go("study")}>Study flashcards ({dueToday} today)</button>
-      <button onClick={() => go("mock")}>Mock civics test</button>
-      <button onClick={() => go("diagnostic")}>Practice all 20 questions</button>
+      <hr className="sep" />
 
-      <section className="panel">
-        <h3>English</h3>
-        <p className="bn">ইংরেজি পড়া, লেখা ও শোনা</p>
+      <section className="stack">
+        <h3>Back up and restore</h3>
+        <p className="muted">Progress is saved only on this phone. Back it up to a file now and then.</p>
+        <div className="row">
+          <button onClick={exportProgress}>Back up</button>
+          <button onClick={() => file.current?.click()}>Restore</button>
+          <input ref={file} type="file" accept="application/json" hidden onChange={(e) => restore(e.target.files?.[0])} />
+        </div>
+        {msg && <p className="muted">{msg}</p>}
       </section>
-      <button onClick={() => go("reading")}>Reading test</button>
-      <button onClick={() => go("writing")}>Writing test</button>
-      <button onClick={() => go("listening")}>Listening practice</button>
 
-      <section className="panel">
-        <h3>Interview</h3>
-        <p className="bn">সাক্ষাৎকারের অনুশীলন</p>
-      </section>
-      <button className="primary" onClick={() => go("interview")}>Mock interview with the officer</button>
-      <button onClick={() => go("facts")}>My N-400 answers</button>
-      <button onClick={() => go("readiness")}>Am I ready? ({ready} of 4)</button>
-
-      <section className="row">
-        <button onClick={exportProgress}>Back up progress</button>
-        <button onClick={() => file.current?.click()}>Restore</button>
-        <input ref={file} type="file" accept="application/json" hidden onChange={(e) => restore(e.target.files?.[0])} />
-      </section>
-      {msg && <p className="muted">{msg}</p>}
+      <button className="listrow" onClick={() => go("facts")}>
+        <Icon name="file" />
+        <span>
+          Facts from my application
+          <span className="muted small" style={{ display: "block" }}>{factCount ? `${factCount} saved on this phone` : "Add answers from your N-400"}</span>
+        </span>
+        <Icon name="next" />
+      </button>
 
       <details>
-        <summary>AI connection {health === null ? "…" : health !== "error" && health.anthropic === "works" && health.elevenlabs === "works" ? "✓" : "⚠"}</summary>
+        <summary>AI connection {health === null ? "…" : aiOk ? "✓ working" : "⚠ check"}</summary>
         {health === "error" ? (
           <p className="warn">Could not reach the app's server.</p>
         ) : health && (
           <div className="panel">
-            <p>Claude (officer, writing grades): <b>{health.anthropic ?? (health.anthropicKeySet ? "set" : "missing")}</b></p>
+            <p>Claude (officer, grading, Bangla): <b>{health.anthropic ?? (health.anthropicKeySet ? "set" : "missing")}</b></p>
             <p>ElevenLabs (voice, speech to text): <b>{health.elevenlabs ?? (health.elevenlabsKeySet ? "set" : "missing")}</b></p>
             <p className="muted">Voice ID: {health.voiceId}</p>
-            {(health.anthropic === "missing" || health.elevenlabs === "missing") && (
-              <p className="muted">Add the missing key in Cloudflare: Workers → citizenship-prep-app → Settings → Variables and Secrets, type Secret, named exactly ANTHROPIC_API_KEY or ELEVENLABS_API_KEY.</p>
+            {(health.anthropic !== "works" || health.elevenlabs !== "works") && (
+              <p className="muted">Keys go in Cloudflare: Workers → citizenship-prep-app → Settings → Variables and Secrets (runtime), type Secret, named exactly ANTHROPIC_API_KEY and ELEVENLABS_API_KEY.</p>
             )}
           </div>
         )}

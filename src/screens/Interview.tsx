@@ -1,277 +1,447 @@
 import { useEffect, useRef, useState } from "react";
 import { answersFor, civicsQuestions, today } from "../lib/content";
 import { officerScenes } from "../lib/scenes";
-import { why, interviewReport, interviewTurn, say, stopSpeaking, transcribe, type InterviewReport, type TurnEval } from "../lib/api";
+import {
+  interviewReport, interviewTurn, say, stopSpeaking, transcribe, unlockAudio, why,
+  type InterviewReport, type TurnEval,
+} from "../lib/api";
 import { Recorder } from "../lib/recorder";
+import { useSettings } from "../lib/settings";
 import { loadProgress, updateProgress, type InterviewResult } from "../lib/storage";
 import { pick } from "../lib/english";
+import { Bn, Header, Icon, MicButton, Pill, Segmented } from "../components/ui";
 
-type Props = { back: () => void; openFacts: () => void };
+type Props = { back: () => void; openReadiness: () => void };
 type Mode = "practice" | "real";
+type Pace = "slow" | "normal";
 type Line = { role: "officer" | "learner"; text: string };
+type PartKey = "check_in" | "small_talk" | "application" | "have_you_ever" | "oath" | "civics";
 
-const byId = (id: string) => officerScenes.find((s) => s.id === id)!;
-const PART: Record<string, string> = {
-  Arrival: "small_talk", "Truth oath": "oath", Documents: "check_in", Identity: "application", Eligibility: "application",
-  Residence: "application", Family: "application", Work: "application", Travel: "application", Changes: "application",
-  "Part 9": "have_you_ever", Oath: "oath_questions",
+const PARTS: { key: PartKey; label: string; bn: string; minutes: number }[] = [
+  { key: "check_in", label: "Check-in and swearing in", bn: "চেক-ইন ও শপথ", minutes: 3 },
+  { key: "small_talk", label: "Small talk", bn: "সাধারণ কথা", minutes: 3 },
+  { key: "application", label: "About your application", bn: "আপনার আবেদন", minutes: 10 },
+  { key: "have_you_ever", label: "“Have you ever…” questions", bn: "“আপনি কি কখনো…” প্রশ্ন", minutes: 5 },
+  { key: "oath", label: "Oath and allegiance", bn: "শপথ ও আনুগত্য", minutes: 3 },
+  { key: "civics", label: "Civics questions", bn: "নাগরিক জ্ঞানের প্রশ্ন", minutes: 5 },
+];
+
+const scene = (id: string) => officerScenes.find((s) => s.id === id)!;
+const item = (id: string) => {
+  const s = scene(id);
+  return { prompt: s.prompt, exact: s.mode === "sensitive" || s.mode === "commitment" };
 };
 
-/** The interview order. The app decides the structure; Claude phrases it and reacts. */
-function buildScript(facts: Record<string, string>) {
-  const ids = ["notice", "stand", "hand", "truth", "greeting", "green-card", "legal-name", "any-name", "birth-where", "birth-when",
-    "status-date", "address", "mail", "move-in", "previous-address", "spouse", "children"];
+/** The interview plan. The app fixes what must be covered; Claude runs the conversation around it. */
+function buildPlan(chosen: PartKey[], facts: Record<string, string>, focus: string[]) {
   const working = !/^\s*(no|not|none|retired|unemployed)/i.test(facts.work_where ?? "");
-  if (working) ids.push("work-where", "work-what");
-  else ids.push("work-where");
-  ids.push("trips-count");
   const trips = Number((facts.trips_5y ?? "").match(/\d+/)?.[0] ?? (facts.trips_5y ? 1 : 0));
-  if (trips > 0) ids.push("trip-last", "trip-leave", "trip-return", "trip-length");
-  ids.push("update", "claim", "tax", "removed", "oath-willing");
-  const script = ids.map((id) => {
-    const s = byId(id);
-    return { part: PART[s.topic] ?? "application", prompt: s.prompt, exact: s.mode === "sensitive" || s.mode === "commitment" };
-  });
-  const civics = pick(civicsQuestions.filter((q) => answersFor(q).gradable), 3);
-  for (const q of civics) script.push({ part: "civics", prompt: `${q.question} (accepted: ${answersFor(q).answers.join("; ")})`, exact: false });
-  script.push({ part: "closing", prompt: "Thank the applicant and end the interview.", exact: false });
-  return script;
+  const items: Record<PartKey, { prompt: string; exact?: boolean }[]> = {
+    check_in: [item("notice"), item("green-card"), item("stand"), item("hand"), item("truth")],
+    small_talk: [item("greeting"), { prompt: "Chat briefly and naturally: the weather, her day, her family, how she prepared for today." }],
+    application: [
+      ...focus.map((prompt) => ({ prompt: `${prompt} (she found this hard last time; ask it again)` })),
+      ...["legal-name", "any-name", "birth-where", "birth-when", "status-date", "address", "move-in", "previous-address", "mail", "spouse", "children", "work-where"].map(item),
+      ...(working ? [item("work-what")] : []),
+      item("trips-count"),
+      ...(trips > 0 ? ["trip-last", "trip-leave", "trip-return", "trip-length"].map(item) : []),
+      item("update"),
+      { prompt: "Ask natural follow-up questions about her answers (who she lives with, how long, what her family members do)." },
+    ],
+    have_you_ever: [{ prompt: "Say: \"Now I'm going to ask you some yes or no questions.\"" }, item("claim"), item("tax"), item("removed")],
+    oath: [item("oath-willing"), item("review"), item("signature")],
+    civics: pick(civicsQuestions.filter((q) => answersFor(q).gradable), 6).map((q) => ({
+      prompt: `Civics: "${q.question}" (accepted: ${answersFor(q).answers.join("; ")})`,
+    })),
+  };
+  return PARTS.filter((p) => chosen.includes(p.key)).map((p) => ({ part: p.key, minutes: p.minutes, items: items[p.key] }));
 }
 
-export function Interview({ back, openFacts }: Props) {
-  const [mode, setMode] = useState<Mode | null>(null);
-  const [facts] = useState(() => loadProgress().facts);
-  const [script] = useState(() => buildScript(loadProgress().facts));
+export function Interview({ back, openReadiness }: Props) {
+  const [setup, setSetup] = useState<null | { mode: Mode; pace: Pace; parts: PartKey[]; useFacts: boolean; focus: string[] }>(null);
+  const [runKey, setRunKey] = useState(0);
+  if (!setup) return <Setup back={back} start={(s) => { setSetup({ ...s, focus: [] }); setRunKey((k) => k + 1); }} />;
+  return (
+    <Live
+      key={runKey}
+      {...setup}
+      back={back}
+      openReadiness={openReadiness}
+      again={(focus) => { setSetup({ ...setup, focus }); setRunKey((k) => k + 1); }}
+      reset={() => setSetup(null)}
+    />
+  );
+}
+
+// ---------------- Setup ----------------
+
+function Setup({ back, start }: { back: () => void; start: (s: { mode: Mode; pace: Pace; parts: PartKey[]; useFacts: boolean }) => void }) {
+  const [mode, setMode] = useState<Mode>("practice");
+  const [pace, setPace] = useState<Pace>("slow");
+  const [parts, setParts] = useState<PartKey[]>(PARTS.map((p) => p.key));
+  const [useFacts, setUseFacts] = useState(true);
+  const factCount = Object.values(loadProgress().facts).filter((v) => v?.trim()).length;
+  const minutes = PARTS.filter((p) => parts.includes(p.key)).reduce((n, p) => n + p.minutes, 0);
+  const pickMode = (m: Mode) => {
+    setMode(m);
+    setPace(m === "practice" ? "slow" : "normal");
+  };
+  const toggle = (k: PartKey) => setParts((ps) => (ps.includes(k) ? ps.filter((x) => x !== k) : [...ps, k]));
+
+  return (
+    <main className="screen">
+      <Header title="Mock interview" back={back} />
+      <h3>Mode</h3>
+      <div className="modes">
+        <button className={`mode${mode === "practice" ? " on" : ""}`} onClick={() => pickMode("practice")}>
+          <b>Practice</b>
+          <span className="small">Patient officer, repeat anytime, Bangla help</span>
+          <span className="bn small">অনুশীলন</span>
+        </button>
+        <button className={`mode${mode === "real" ? " on" : ""}`} onClick={() => pickMode("real")}>
+          <b>Real</b>
+          <span className="small">Like the real interview, English only, no hints</span>
+          <span className="bn small">আসল পরীক্ষা</span>
+        </button>
+      </div>
+
+      <h3>Officer’s speed</h3>
+      <Segmented value={pace} onChange={setPace} options={[{ value: "slow", label: "Slower" }, { value: "normal", label: "Normal" }]} />
+
+      <h3>Parts to practice</h3>
+      <div className="partlist">
+        {PARTS.map((p) => (
+          <label key={p.key}>
+            <input type="checkbox" checked={parts.includes(p.key)} onChange={() => toggle(p.key)} />
+            <span>{p.label}<Bn className="small">{p.bn}</Bn></span>
+            <span className="muted">{p.minutes} min</span>
+          </label>
+        ))}
+      </div>
+
+      <label className="switch">
+        <div>
+          <b>Use my application answers</b>
+          <p className="muted small">
+            {factCount ? `Officer checks your answers match the ${factCount} facts saved on this phone.` : "No application facts saved yet. Add them from Home → Facts from my application."}
+          </p>
+        </div>
+        <input type="checkbox" checked={useFacts && factCount > 0} disabled={!factCount} onChange={(e) => setUseFacts(e.target.checked)} />
+      </label>
+
+      <p className="muted small">How it works: the officer speaks, then the microphone turns on after 3 seconds. Answer, then tap the button to send. Say “Can you repeat that?” anytime.</p>
+      <Bn className="small">অফিসার কথা বলার ৩ সেকেন্ড পর মাইক চালু হবে। উত্তর দিয়ে বোতামে চাপুন।</Bn>
+      <div className="spacer" />
+      <button className="primary" disabled={!parts.length} onClick={() => { unlockAudio(); start({ mode, pace, parts, useFacts: useFacts && factCount > 0 }); }}>
+        Start interview · about {minutes} min
+      </button>
+    </main>
+  );
+}
+
+// ---------------- Live interview ----------------
+
+type Phase = "thinking" | "speaking" | "countdown" | "listening" | "transcribing" | "typing" | "error";
+
+function Live(props: {
+  mode: Mode; pace: Pace; parts: PartKey[]; useFacts: boolean; focus: string[];
+  back: () => void; openReadiness: () => void; again: (focus: string[]) => void; reset: () => void;
+}) {
+  const { mode, pace, parts, useFacts, focus } = props;
+  const settings = useSettings();
+  const [facts] = useState(() => {
+    const p = loadProgress();
+    if (!useFacts) return {};
+    const extra = Object.fromEntries(p.customFacts.filter((c) => c.label.trim() && c.value.trim()).map((c) => [c.label, c.value]));
+    return { ...p.facts, ...extra };
+  });
+  const [plan] = useState(() => buildPlan(parts, loadProgress().facts, focus));
   const [history, setHistory] = useState<Line[]>([]);
   const [evals, setEvals] = useState<TurnEval[]>([]);
-  const [bn, setBn] = useState("");
+  const [line, setLine] = useState<{ say: string; say_bn: string; part: string } | null>(null);
+  const [phase, setPhase] = useState<Phase>("thinking");
+  const [count, setCount] = useState(3);
   const [showBn, setShowBn] = useState(false);
-  const [showText, setShowText] = useState(false);
-  const [busy, setBusy] = useState(false);
-  const [recording, setRecording] = useState(false);
-  const [draft, setDraft] = useState<string | null>(null);
-  const [typing, setTyping] = useState(false);
+  const [showText, setShowText] = useState(mode === "practice");
+  const [lastSaid, setLastSaid] = useState("");
+  const [typed, setTyped] = useState("");
   const [error, setError] = useState("");
-  const [ended, setEnded] = useState(false);
-  const [report, setReport] = useState<InterviewReport | null>(null);
-  const turnFlags = useRef({ repeats: 0, bangla: false });
+  const [ended, setEnded] = useState<null | { report: InterviewReport | null; result: InterviewResult }>(null);
+  const [finishing, setFinishing] = useState(false);
+  const started = useRef(Date.now());
+  const flags = useRef({ repeats: 0, bangla: false });
   const rec = useRef(new Recorder());
-  const officerLine = [...history].reverse().find((h) => h.role === "officer")?.text ?? "";
+  const run = useRef(0); // bumps to cancel a pending countdown / playback chain
+  const micOk = useRef(true);
+  const histRef = useRef<Line[]>([]);
+  const evalsRef = useRef<TurnEval[]>([]);
+  const banglaUsed = useRef(settings.bangla);
 
-  useEffect(() => () => stopSpeaking(), []);
-
-  const officer = async (hist: Line[]) => {
-    setBusy(true);
-    setError("");
-    try {
-      const t = await interviewTurn({ mode, facts, script, history: hist });
-      if (t.last_answer) {
-        const f = turnFlags.current;
-        setEvals((e) => [...e, { ...t.last_answer!, needed_repeat: t.last_answer!.needed_repeat || f.repeats > 0, needed_bangla: t.last_answer!.needed_bangla || f.bangla }]);
-      }
-      turnFlags.current = { repeats: 0, bangla: false };
-      const next = [...hist, { role: "officer" as const, text: t.say }];
-      setHistory(next);
-      setBn(t.say_bn);
-      setShowBn(false);
-      setShowText(false);
-      setBusy(false);
-      if (t.done || next.length > 90) {
-        await say(t.say);
-        return finish(next);
-      }
-      await say(t.say, { slow: mode === "practice" });
-    } catch (e) {
-      setBusy(false);
-      setError(`The officer could not answer. Tap Try again. (${why(e)})`);
-    }
-  };
-
-  const begin = (m: Mode) => {
-    setMode(m);
-  };
   useEffect(() => {
-    if (mode && history.length === 0) officer([]);
+    if (settings.bangla) banglaUsed.current = true;
+  }, [settings.bangla]);
+  useEffect(() => {
+    officer([]);
+    return () => {
+      run.current++;
+      stopSpeaking();
+      rec.current.release();
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [mode]);
+  }, []);
 
-  const startRec = async () => {
-    stopSpeaking();
-    setError("");
+  const elapsedMin = () => (Date.now() - started.current) / 60000;
+  const partIndex = line ? plan.findIndex((p) => p.part === line.part) : -1;
+  const partInfo = PARTS.find((p) => p.key === line?.part);
+
+  /** Officer speaks, then a 3-second countdown, then the mic turns on by itself. */
+  const speakThenListen = async (text: string, slow: boolean) => {
+    const my = ++run.current;
+    await rec.current.cancel();
+    setPhase("speaking");
+    await say(text, { slow });
+    if (my !== run.current) return;
+    if (!micOk.current) return setPhase("typing");
+    setPhase("countdown");
+    for (let n = 3; n > 0; n--) {
+      setCount(n);
+      await new Promise((r) => setTimeout(r, 1000));
+      if (my !== run.current) return;
+    }
     try {
       await rec.current.start();
-      setRecording(true);
+      if (my !== run.current) return rec.current.cancel();
+      setPhase("listening");
     } catch {
-      setError("The microphone is not available. You can type your answer instead.");
-      setTyping(true);
-      setDraft("");
+      micOk.current = false;
+      setError("The microphone is not available, so type your answers instead.");
+      setPhase("typing");
     }
-  };
-  const stopRec = async () => {
-    setRecording(false);
-    setBusy(true);
-    try {
-      setDraft(await transcribe(await rec.current.stop()));
-    } catch (e) {
-      setError(`Could not hear that. Try again, or type your answer. (${why(e)})`);
-    }
-    setBusy(false);
   };
 
-  const send = () => {
-    if (!draft?.trim()) return;
-    const next = [...history, { role: "learner" as const, text: draft.trim() }];
+  const officer = async (hist: Line[]) => {
+    run.current++;
+    setPhase("thinking");
+    setError("");
+    try {
+      const t = await interviewTurn({ mode, pace, facts, plan, elapsed_min: elapsedMin(), history: hist });
+      if (t.last_answer && t.heard_clearly !== false) {
+        const f = flags.current;
+        const e = { ...t.last_answer, needed_repeat: t.last_answer.needed_repeat || f.repeats > 0, needed_bangla: t.last_answer.needed_bangla || f.bangla };
+        evalsRef.current = [...evalsRef.current, e];
+        setEvals(evalsRef.current);
+        flags.current = { repeats: 0, bangla: false };
+      }
+      const next = [...hist, { role: "officer" as const, text: t.say }];
+      histRef.current = next;
+      setHistory(next);
+      setLine({ say: t.say, say_bn: t.say_bn, part: t.part });
+      setShowBn(false);
+      setShowText(mode === "practice");
+      if (settings.bangla) flags.current.bangla = true;
+      if (t.done || next.length > 300) {
+        await say(t.say, { slow: pace === "slow" });
+        return finish();
+      }
+      await speakThenListen(t.say, pace === "slow");
+    } catch (e) {
+      setPhase("error");
+      setError(`The officer could not answer. (${why(e)})`);
+    }
+  };
+
+  const send = (text: string) => {
+    const clean = text.trim() || "(no words heard)";
+    setLastSaid(text.trim());
+    const next = [...histRef.current, { role: "learner" as const, text: clean }];
+    histRef.current = next;
     setHistory(next);
-    setDraft(null);
-    setTyping(false);
+    setTyped("");
     officer(next);
   };
 
-  const finish = async (hist: Line[]) => {
-    setEnded(true);
-    setBusy(true);
-    let r: InterviewReport | null = null;
+  /** She taps when she has finished answering: transcribe and send right away. */
+  const doneSpeaking = async () => {
+    run.current++;
+    setPhase("transcribing");
     try {
-      r = await interviewReport({ transcript: hist, evals });
-      setReport(r);
-    } catch {
-      setError("The feedback report could not be made, but your results are saved.");
+      const text = await transcribe(await rec.current.stop());
+      send(text);
+    } catch (e) {
+      setError(`Could not hear that. (${why(e)})`);
+      setPhase("error");
     }
-    setBusy(false);
-    setEvals((all) => {
-      const result: InterviewResult = {
-        date: today(),
-        mode: mode!,
-        turns: all.length,
-        understoodWithoutHelp: all.filter((e) => e.understood && !e.needed_bangla).length,
-        clear: all.filter((e) => e.answer_clear).length,
-        mismatches: all.filter((e) => !e.matches_facts).length,
-        summary_en: r?.summary_en,
-        summary_bn: r?.summary_bn,
-        practice_next: r?.practice_next,
-      };
-      updateProgress((p) => ({ ...p, interviews: [...p.interviews, result] }));
-      return all;
-    });
   };
 
-  // ---------- Setup ----------
-  if (!mode) {
-    const filled = Object.values(facts).filter((v) => v?.trim()).length;
-    return (
-      <main className="screen">
-        <button className="link" onClick={back}>← Back</button>
-        <h2>Mock interview</h2>
-        <p className="bn">মক ইন্টারভিউ</p>
-        <div className="panel">
-          <p>A practice officer will talk with you about your application, ask “Have you ever…” questions, and 3 civics questions.</p>
-          <p className="muted">About 15 minutes. Practice only: this is not USCIS.</p>
-        </div>
-        <p className={filled ? "muted" : "warn"}>
-          {filled ? `${filled} application facts saved.` : "Add your application facts first so the officer can check your answers."}
-        </p>
-        <button onClick={openFacts}>{filled ? "Edit my facts" : "Add my facts"}</button>
-        <button className="primary" onClick={() => begin("practice")}>Practice mode (slower, Bangla help)</button>
-        <button onClick={() => begin("real")}>Real mode (normal speed, English only)</button>
-      </main>
-    );
-  }
+  const repeat = (slow: boolean) => {
+    if (!line) return;
+    flags.current.repeats++;
+    stopSpeaking();
+    speakThenListen(line.say, slow || pace === "slow");
+  };
 
-  // ---------- Feedback ----------
-  if (ended) {
-    const n = evals.length || 1;
-    const understood = evals.filter((e) => e.understood && !e.needed_bangla).length;
-    const clear = evals.filter((e) => e.answer_clear).length;
-    const mism = evals.filter((e) => !e.matches_facts);
-    return (
-      <main className="screen">
-        <button className="link" onClick={back}>← Home</button>
-        <h2>Interview feedback</h2>
-        <p className="muted">{mode === "real" ? "Real mode" : "Practice mode"} · Practice only, not a USCIS result.</p>
-        {busy && <p className="muted">Writing your feedback…</p>}
-        <div className="stats">
-          <div><b>{Math.round((understood / n) * 100)}%</b><span>understood without help</span></div>
-          <div><b>{Math.round((clear / n) * 100)}%</b><span>clear answers</span></div>
-          <div><b>{mism.length}</b><span>answers to check</span></div>
-        </div>
-        {report && (
-          <>
-            <div className="panel"><p>{report.summary_en}</p><p className="bn">{report.summary_bn}</p></div>
-            {report.strengths.length > 0 && (<><h3>Good</h3><ul>{report.strengths.map((s) => <li key={s}>{s}</li>)}</ul></>)}
-            <h3>Practice next</h3>
-            <ol>{report.practice_next.map((p) => <li key={p.en}>{p.en}<br /><span className="bn small">{p.bn}</span></li>)}</ol>
-          </>
-        )}
-        {mism.length > 0 && (
-          <div className="panel">
-            <h3>Check these against your application</h3>
-            <ul>{mism.map((e, k) => <li key={k}>{e.note}</li>)}</ul>
-          </div>
-        )}
-        <details className="panel"><summary>Full conversation</summary>
-          {history.map((h, k) => <p key={k}><b>{h.role === "officer" ? "Officer" : "You"}:</b> {h.text}</p>)}
-        </details>
-        {error && <p className="warn">{error}</p>}
-        <button className="primary" onClick={back}>Home</button>
-      </main>
-    );
-  }
+  const finish = async () => {
+    if (finishing) return;
+    setFinishing(true);
+    run.current++;
+    stopSpeaking();
+    rec.current.release();
+    const all = evalsRef.current;
+    let report: InterviewReport | null = null;
+    try {
+      report = await interviewReport({ transcript: histRef.current, evals: all });
+    } catch {
+      /* results still saved */
+    }
+    const result: InterviewResult = {
+      date: today(),
+      mode,
+      turns: all.length,
+      understoodWithoutHelp: all.filter((e) => e.understood && !e.needed_bangla && !e.needed_repeat).length,
+      clear: all.filter((e) => e.answer_clear).length,
+      mismatches: all.filter((e) => !e.matches_facts).length,
+      summary_en: report?.summary_en,
+      summary_bn: report?.summary_bn,
+      practice_next: report?.practice_next,
+      moments: report?.moments,
+      bangla: banglaUsed.current,
+      minutes: Math.round(elapsedMin()),
+    };
+    if (all.length) updateProgress((p) => ({ ...p, interviews: [...p.interviews, result] }));
+    setEnded({ report, result });
+  };
 
-  // ---------- Live ----------
+  if (ended) return <Feedback {...ended} history={history} evals={evals} mode={mode} openReadiness={props.openReadiness} again={props.again} reset={props.reset} />;
+
+  const showBangla = settings.bangla || showBn;
+  const status =
+    phase === "thinking" ? "Officer is thinking…" :
+    phase === "speaking" ? "Officer is speaking" :
+    phase === "countdown" ? "Your turn in…" :
+    phase === "listening" ? "Listening to you" :
+    phase === "transcribing" ? "Sending your answer…" : "";
+
   return (
     <main className="screen">
       <div className="row between">
-        <button className="link" onClick={() => finish(history)}>End interview</button>
-        <span className="muted">{mode === "real" ? "Real" : "Practice"} · {evals.length} answers</span>
+        <Pill filled>{mode === "practice" ? "Practice" : "Real"}</Pill>
+        <span className="muted small" style={{ flex: 1, padding: "0 8px" }}>
+          {partInfo ? `Part ${partIndex + 1} of ${plan.length} · ${partInfo.label}` : "Starting…"} · {Math.round(elapsedMin())} min
+        </span>
+        <button className="link" onClick={finish} disabled={finishing}>End</button>
       </div>
-      <div className={`officer ${busy ? "thinking" : ""}`} aria-hidden>
-        <svg viewBox="0 0 120 120" width="120" height="120">
-          <circle cx="60" cy="42" r="22" fill="none" stroke="#000" strokeWidth="3" />
-          <path d="M20 112c4-26 20-38 40-38s36 12 40 38" fill="none" stroke="#000" strokeWidth="3" />
-          <path d="M52 74l8 12 8-12" fill="none" stroke="#000" strokeWidth="3" />
-        </svg>
-        <p className="muted">Practice officer</p>
-      </div>
-      {busy && !officerLine && <p className="muted">The officer is getting ready…</p>}
-      {officerLine && (
-        <>
-          {showText || mode === "practice" ? <h2>{officerLine}</h2> : <h2 className="muted">Listen to the officer.</h2>}
-          <div className="row">
-            <button onClick={() => { turnFlags.current.repeats++; say(officerLine, { slow: mode === "practice" }); }}>Repeat</button>
-            {mode === "real" && !showText && <button onClick={() => setShowText(true)}>Show text</button>}
-            {mode === "practice" && (
-              <button onClick={() => { turnFlags.current.bangla = true; setShowBn(true); }}>বাংলা</button>
-            )}
-          </div>
-          {showBn && bn && <p className="panel bn">{bn}</p>}
-        </>
-      )}
 
-      {draft !== null && !typing ? (
-        <div className="panel">
-          <p className="muted">You said:</p>
-          <p><b>{draft || "(nothing heard)"}</b></p>
-          <div className="row">
-            <button onClick={() => { setDraft(null); startRec(); }}>Say again</button>
-            <button onClick={() => setTyping(true)}>Fix text</button>
-            <button className="primary" disabled={!draft} onClick={send}>Send</button>
-          </div>
-        </div>
-      ) : typing ? (
-        <div className="panel">
-          <input value={draft ?? ""} onChange={(e) => setDraft(e.target.value)} placeholder="Type your answer" />
-          <button className="primary" onClick={send}>Send</button>
-        </div>
-      ) : (
-        officerLine && !busy && (
-          recording
-            ? <button className="primary mic live" onClick={stopRec}>■ Done speaking</button>
-            : <button className="primary mic" onClick={startRec}>🎤 Answer</button>
+      <div className={`officer${phase === "speaking" ? "" : " idle"}`}>
+        <svg viewBox="0 0 120 120" width="110" height="110" aria-hidden>
+          <circle cx="60" cy="38" r="20" fill="none" stroke="#000" strokeWidth="2.5" />
+          <path d="M22 112c3-26 19-40 38-40s35 14 38 40" fill="none" stroke="#000" strokeWidth="2.5" />
+          <path d="M52 72l8 12 8-12M60 84v28" fill="none" stroke="#000" strokeWidth="2.5" />
+        </svg>
+        {phase === "countdown" ? (
+          <span className="countdown">{count}</span>
+        ) : (
+          <span className="status">{phase === "speaking" && <span className="wave"><i /><i /><i /><i /></span>}{status}</span>
+        )}
+        {finishing && <span className="status">Writing your feedback…</span>}
+      </div>
+
+      {line && (
+        showText ? (
+          <p className="question">{line.say}</p>
+        ) : (
+          <button className="link" onClick={() => { setShowText(true); flags.current.repeats++; }}>Show the words</button>
         )
       )}
-      {busy && officerLine && <p className="muted">…</p>}
-      {mode === "practice" && <p className="muted small">Tip: you can say “Could you repeat the question, please?”</p>}
-      {error && (<><p className="warn">{error}</p><button onClick={() => officer(history)}>Try again</button></>)}
+      {line && showBangla && line.say_bn && (
+        <div className="panel"><p className="bn" style={{ color: "#000" }}>{line.say_bn}</p><p className="muted small">Answer in English.</p></div>
+      )}
+
+      {line && (
+        <div className="tools">
+          <button onClick={() => repeat(false)} disabled={phase === "thinking" || phase === "transcribing"}><Icon name="repeat" size={20} />Repeat</button>
+          <button onClick={() => repeat(true)} disabled={phase === "thinking" || phase === "transcribing"}><Icon name="timer" size={20} />Slower</button>
+          <button className={showBangla ? "on" : ""} onClick={() => { setShowBn(true); flags.current.bangla = true; banglaUsed.current = true; }}><Icon name="globe" size={20} />বাংলা</button>
+        </div>
+      )}
+
+      {lastSaid && phase !== "listening" && <p className="said">You said: “{lastSaid}”</p>}
+      {error && <p className="warn">{error}</p>}
+      {phase === "error" && (
+        <div className="row">
+          <button onClick={() => officer(histRef.current)}>Try again</button>
+          {line && <button onClick={() => speakThenListen(line.say, pace === "slow")}>Answer again</button>}
+        </div>
+      )}
+
+      {phase === "typing" ? (
+        <form className="stack" onSubmit={(e) => { e.preventDefault(); send(typed); }}>
+          <input value={typed} onChange={(e) => setTyped(e.target.value)} placeholder="Type your answer" autoFocus />
+          <button className="primary" type="submit">Send</button>
+        </form>
+      ) : (
+        <MicButton
+          live={phase === "listening"}
+          disabled={phase !== "listening"}
+          onClick={doneSpeaking}
+          label={phase === "listening" ? "Tap when you finish answering" : "Say “Can you repeat that?” anytime"}
+        />
+      )}
+    </main>
+  );
+}
+
+// ---------------- Feedback ----------------
+
+function Feedback({ report, result, history, mode, openReadiness, again, reset }: {
+  report: InterviewReport | null; result: InterviewResult; history: Line[]; evals: TurnEval[]; mode: Mode;
+  openReadiness: () => void; again: (focus: string[]) => void; reset: () => void;
+}) {
+  const n = Math.max(result.turns, 1);
+  const pct = (x: number) => `${Math.round((x / n) * 100)}%`;
+  const moments = report?.moments ?? [];
+  return (
+    <main className="screen">
+      <Header title="How it went" back={reset} />
+      <div>
+        <h2 style={{ fontSize: 40 }}>{result.understoodWithoutHelp} of {result.turns}</h2>
+        <p>questions understood and answered without help</p>
+        <p className="muted small">{mode === "real" ? "Real mode" : "Practice mode"} · {result.minutes ?? 0} min · practice only, not a USCIS result</p>
+        {result.bangla && <p className="note">Bangla help was used, so this counts half toward readiness.</p>}
+      </div>
+      <div className="stats">
+        <div><b>{pct(result.understoodWithoutHelp)}</b><span>Understood</span></div>
+        <div><b>{pct(result.clear)}</b><span>Clear answers</span></div>
+        <div><b>{pct(result.turns - result.mismatches)}</b><span>Matched application</span></div>
+      </div>
+      {!report && <p className="muted">The written feedback could not be made, but your results are saved.</p>}
+      {report && (
+        <div className="panel">
+          <p>{report.summary_en}</p>
+          <Bn>{report.summary_bn}</Bn>
+        </div>
+      )}
+      {moments.length > 0 && (
+        <section className="stack">
+          <h3>Moments to review</h3>
+          {moments.map((m, i) => (
+            <div key={i} className="moment">
+              <q>{m.question}</q>
+              <span>{m.issue}</span>
+              <span>Better: {m.better}</span>
+              <span className="bn">{m.tip_bn}</span>
+            </div>
+          ))}
+        </section>
+      )}
+      <details>
+        <summary>Full conversation</summary>
+        <div className="stack">
+          {history.map((h, i) => <p key={i} className={h.role === "officer" ? "" : "muted"}><b>{h.role === "officer" ? "Officer" : "You"}:</b> {h.text}</p>)}
+        </div>
+      </details>
+      <div className="spacer" />
+      {moments.length > 0 && <button className="primary" onClick={() => again(moments.map((m) => m.question))}>{moments.length === 1 ? "Practice this again" : `Practice these ${moments.length} again`}</button>}
+      <button onClick={openReadiness}>See my readiness</button>
     </main>
   );
 }

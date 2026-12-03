@@ -1,96 +1,94 @@
-import { loadProgress, type Progress } from "../lib/storage";
+import { useEffect, useState } from "react";
+import { practicePlan, type PlanItem } from "../lib/api";
+import { isReady, LINE, localPlan, parts, planKey, planSummary, type PartKey } from "../lib/readiness";
+import { useSettings } from "../lib/settings";
+import { loadProgress, updateProgress } from "../lib/storage";
+import { Bar, Bn, Header, Pill } from "../components/ui";
 
-type Props = { back: () => void };
+type Props = { back: () => void; go: (part: PartKey) => void };
 
-interface Gate {
-  key: string;
-  label: string;
-  bn: string;
-  passed: boolean;
-  detail: string;
-  next: string;
-}
+export function Readiness({ back, go }: Props) {
+  const settings = useSettings();
+  const [p] = useState(loadProgress);
+  const ps = parts(p);
+  const ready = isReady(ps);
+  const passing = ps.filter((x) => x.passing).length;
+  const key = planKey(p);
+  const [items, setItems] = useState<PlanItem[] | null>(() => (p.plan?.key === key ? (p.plan.items as PlanItem[]) : null));
+  const [loading, setLoading] = useState(false);
+  const [editDate, setEditDate] = useState(false);
 
-/** Ready means the last 3 tries of each part all passed. Fewer than 3 tries is not ready yet. */
-export function gates(p: Progress): Gate[] {
-  const last3 = <T,>(list: T[]) => list.slice(-3);
-  const allPass = <T,>(list: T[], ok: (x: T) => boolean) => list.length >= 3 && list.every(ok);
-
-  const mocks = last3(p.mocks.filter((m) => m.mode === "mock"));
-  const reading = last3(p.reading);
-  const writing = last3(p.writing);
-  const real = last3(p.interviews.filter((i) => i.mode === "real"));
-  const interviewOk = (i: Progress["interviews"][number]) =>
-    i.turns > 0 && i.understoodWithoutHelp / i.turns >= 0.8 && i.mismatches === 0;
-  const score = (list: { passed: boolean }[]) => `${list.filter((x) => x.passed).length} of last ${list.length} passed`;
-
-  return [
-    {
-      key: "civics", label: "Civics test", bn: "নাগরিক জ্ঞান",
-      passed: allPass(mocks, (m) => m.passed),
-      detail: mocks.length ? `${score(mocks)} · ${mocks.map((m) => `${m.correct}/${m.asked}`).join(", ")}` : "No mock tests yet",
-      next: "Take a mock civics test",
-    },
-    {
-      key: "reading", label: "Reading test", bn: "পড়া",
-      passed: allPass(reading, (r) => r.passed),
-      detail: reading.length ? score(reading) : "No reading tests yet",
-      next: "Practice the reading test",
-    },
-    {
-      key: "writing", label: "Writing test", bn: "লেখা",
-      passed: allPass(writing, (w) => w.passed),
-      detail: writing.length ? score(writing) : "No writing tests yet",
-      next: "Practice the writing test",
-    },
-    {
-      key: "interview", label: "Interview (Real mode)", bn: "সাক্ষাৎকার",
-      passed: allPass(real, interviewOk),
-      detail: real.length
-        ? real.map((i) => `${Math.round((i.understoodWithoutHelp / Math.max(i.turns, 1)) * 100)}% understood${i.mismatches ? `, ${i.mismatches} to check` : ""}`).join(" · ")
-        : "No Real-mode interviews yet",
-      next: "Do a mock interview in Real mode",
-    },
-  ];
-}
-
-export function Readiness({ back }: Props) {
-  const p = loadProgress();
-  const list = gates(p);
-  const ready = list.every((g) => g.passed);
-  const latest = [...p.interviews].reverse().find((i) => i.practice_next?.length);
-  const next = [
-    ...list.filter((g) => !g.passed).map((g) => ({ en: g.next, bn: "" })),
-    ...(latest?.practice_next ?? []),
-  ].slice(0, 3);
+  useEffect(() => {
+    if (items) return;
+    const fallback = localPlan(p) as PlanItem[];
+    if (ps.every((x) => x.sessions === 0)) {
+      setItems(fallback);
+      return;
+    }
+    setLoading(true);
+    practicePlan(planSummary(p))
+      .then((r) => {
+        setItems(r.items);
+        updateProgress((q) => ({ ...q, plan: { key, items: r.items } }));
+      })
+      .catch(() => setItems(fallback))
+      .finally(() => setLoading(false));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   return (
     <main className="screen">
-      <button className="link" onClick={back}>← Home</button>
-      <h2>Am I ready?</h2>
-      <p className="bn">আমি কি প্রস্তুত?</p>
-      <p className={ready ? "pill filled" : "pill"}>{ready ? "Ready for the interview" : "Not ready yet"}</p>
-      <p className="muted">Ready means the last 3 tries of every part passed. This is practice only, not a USCIS result.</p>
+      <Header title="Readiness" back={back} />
 
-      {list.map((g) => (
-        <section key={g.key} className="panel">
-          <div className="row between">
-            <h3>{g.label} <span className="bn small">{g.bn}</span></h3>
-            <span className={g.passed ? "pill filled" : "pill"}>{g.passed ? "✓" : "…"}</span>
+      <section className="card dark">
+        <h2>{ready ? "Ready for the interview" : "Not ready yet"}</h2>
+        <p>Ready means all 4 parts pass, 3 sessions in a row, without Bangla help. {passing} of 4 are passing.</p>
+        <p className="bn">চারটি অংশেই পরপর ৩ বার পাস করলে আপনি প্রস্তুত।</p>
+        {editDate ? (
+          <div className="row">
+            <input type="date" defaultValue={settings.interviewDate} onChange={(e) => settings.set({ interviewDate: e.target.value })} aria-label="Interview date" />
+            <button onClick={() => setEditDate(false)}>Done</button>
           </div>
-          <p className="muted">{g.detail}</p>
+        ) : (
+          <button className="link" style={{ color: "inherit" }} onClick={() => setEditDate(true)}>
+            Interview date: {settings.interviewDate ? new Date(`${settings.interviewDate}T12:00`).toLocaleDateString(undefined, { month: "long", day: "numeric", year: "numeric" }) : "not scheduled"}
+          </button>
+        )}
+      </section>
+
+      {ps.map((x) => (
+        <section key={x.key} className="stack" style={{ gap: 6 }}>
+          <div className="row between">
+            <h3>{x.label}</h3>
+            <Pill filled={x.passing}>{x.passing ? "Passing" : x.sessions ? "Below the line" : "Not started"}</Pill>
+          </div>
+          <Bar value={x.score} line={LINE} />
+          <p className="muted">{x.detail}</p>
         </section>
       ))}
 
-      {next.length > 0 && (
-        <section className="panel">
-          <h3>Practice next</h3>
-          <ul>
-            {next.map((n) => (
-              <li key={n.en}>{n.en}{n.bn && <span className="bn small"> · {n.bn}</span>}</li>
+      <hr className="sep" />
+
+      <section className="stack">
+        <h3>What to practice next</h3>
+        <Bn>এরপর কী অনুশীলন করবেন</Bn>
+        {loading && <p className="muted">Looking at your results…</p>}
+        {items && items.length === 0 && <p>Everything is passing. Keep practicing a little each day.</p>}
+        {items && items.length > 0 && (
+          <ol className="stack" style={{ paddingLeft: 20, margin: 0 }}>
+            {items.map((it, i) => (
+              <li key={i}>
+                {it.en}
+                <Bn className="small">{it.bn}</Bn>
+              </li>
             ))}
-          </ul>
-        </section>
+          </ol>
+        )}
+      </section>
+
+      <div className="spacer" />
+      {items && items[0] && (
+        <button className="primary" onClick={() => go(items[0].part as PartKey)}>Start recommended practice</button>
       )}
     </main>
   );

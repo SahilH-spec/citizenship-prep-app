@@ -47,6 +47,16 @@ Set these as plain variables (not secrets) only if you want to change the defaul
 | `POST /api/grade/writing` | Claude reads the handwriting pad and grades it like USCIS |
 | `POST /api/interview/turn` | Claude plays the officer, one turn at a time |
 | `POST /api/interview/report` | Claude writes the feedback after an interview |
+| `POST /api/grade/civics` | Claude checks a spoken or typed civics answer |
+| `POST /api/grade/reading` | Claude gives a tip when a reading word was not heard |
+| `POST /api/bangla` | Claude translates questions and officer lines into Bangla (cached on the phone) |
+| `POST /api/plan` | Claude picks "what to practice next" on the Readiness screen |
+
+**Bangla help** is one switch (EN / বাং) on every screen. Anything done with it on counts half toward readiness, and only results without it can count as "passing".
+
+**Voices:** civics has a speaker button (phone voice, never automatic). Reading has no voice. Writing has a "Play sentence" button (phone voice, 3 plays), because the writing test is dictation. Only the mock interview uses the ElevenLabs voice.
+
+The mock interview is hands-free: the officer speaks, the mic turns on after 3 seconds, she taps once when done, and the answer is sent. If speech-to-text gets garbled words, the officer asks her to say it again. Sessions are planned at about 30 minutes across 6 parts.
 
 The mock interview runs as: Scribe turns her answer into text, Claude decides what the officer says, and ElevenLabs speaks it. The app fixes the interview order (N-400 items, Part 9 "Have you ever" questions in exact wording, 3 civics questions), so Claude only phrases and checks.
 
