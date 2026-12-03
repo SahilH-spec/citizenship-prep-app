@@ -36,9 +36,12 @@
       },
       {
         "from": "2027-01-03",
-        "answers": [],
-        "verified": false,
-        "note": "New Texas map starts Jan 3, 2027. North Garland (ZIP 75044) is split, so her new district must be checked with her home address: Lance Gooden (TX-5) or Jace Yarbrough (TX-32). Check at house.gov/representatives/find-your-representative.",
+        "answers": [
+          "Lance Gooden",
+          "Gooden"
+        ],
+        "verified": true,
+        "note": "TX-5 under the new map, confirmed with her home address in the House finder on 2026-12-03.",
         "source": "https://www.house.gov/representatives/find-your-representative"
       }
     ],

@@ -58,4 +58,4 @@ Progress and the N-400 practice answers stay in the phone's storage (back up wit
 
 All screens are built: civics flashcards and mock test, reading test, writing test with the handwriting pad, listening drills, N-400 practice answers, AI mock interview with feedback, and the readiness check.
 
-**Civics uses the officeholders from Jan 20, 2027 on** (`study_from` in `content/location.json`), since her interview will be after that. Update the file after Jan 3, 2027 to confirm the Speaker, and set her new representative once checked. Entries with `"verified": false` are left out of mock tests until confirmed.
+**Civics uses the officeholders from Jan 20, 2027 on** (`study_from` in `content/location.json`), since her interview will be after that. Update the file after Jan 3, 2027 to confirm the Speaker,. Her new representative (Lance Gooden, TX-5) is confirmed. Entries with `"verified": false` are left out of mock tests until confirmed.
