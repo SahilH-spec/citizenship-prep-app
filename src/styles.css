@@ -105,6 +105,15 @@ button.card { text-align: left; font-weight: 400; min-height: 0; }
 .bigscore { text-align: center; font-size: 72px; font-weight: 800; line-height: 1; }
 .bigscore small { font-size: 32px; font-weight: 600; }
 
+/* All questions list */
+.qlist { display: flex; flex-direction: column; }
+.qsection { font-size: 20px; margin: 20px 0 4px; }
+.qtopic { margin: 14px 0 2px; }
+.qitem { border-bottom: 1px solid var(--line); padding: 12px 0; display: flex; flex-direction: column; gap: 4px; }
+.qitem p b { line-height: 1.35; }
+.qanswers { margin: 0; padding-left: 20px; }
+.qanswers li { margin: 2px 0; }
+
 /* Reading / writing */
 .sentencecard { border: 1.5px solid var(--fg); border-radius: 18px; padding: 28px 20px; text-align: center; font-size: 30px; line-height: 1.3; font-weight: 700; }
 .segs { display: flex; gap: 6px; }
