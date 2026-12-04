@@ -37,6 +37,20 @@ Set these as plain variables (not secrets) only if you want to change the defaul
 - `ELEVENLABS_TTS_MODEL`: default `eleven_v4_turbo`.
 - `ELEVENLABS_STT_MODEL`: default `scribe_v3`.
 
+## Daily study email
+
+When all 3 items in "Today's plan" are done, the app tells the Worker and you get a short "Daily study completed" email (once per day). At midnight Central, if that day was never completed, you get a "Daily study NOT completed" email with the date.
+
+Setup (about 5 minutes):
+
+1. Sign up at [resend.com](https://resend.com) with the same email that should get the messages, and create an API key.
+2. In Cloudflare: Workers → citizenship-prep-app → Settings → Variables and Secrets (runtime), add two **Secrets**:
+   - `RESEND_API_KEY`: the key from Resend.
+   - `NOTIFY_EMAIL`: the address to email (must be the Resend account's email until you verify a domain in Resend). Kept as a secret so it is never in this repo.
+3. Home → AI connection should then show "Daily study email: set".
+
+The sender is `onboarding@resend.dev`, which needs no domain. To send from your own domain later, verify it in Resend and add a variable `EMAIL_FROM` such as `Citizenship Prep <study@yourdomain.com>`. Which days were completed is kept in a small Durable Object (`DAILY_LOG`) that Cloudflare creates on deploy. The midnight check runs on Cron Triggers at 05:00 and 06:00 UTC; only the one that is midnight in Central time (summer or winter) does anything.
+
 ## API routes (all served by the one Worker)
 
 | Route | What it does |
@@ -51,6 +65,7 @@ Set these as plain variables (not secrets) only if you want to change the defaul
 | `POST /api/grade/reading` | Claude gives a tip when a reading word was not heard |
 | `POST /api/bangla` | Claude translates questions and officer lines into Bangla (cached on the phone) |
 | `POST /api/plan` | Claude picks "what to practice next" on the Readiness screen |
+| `POST /api/daily/complete` | Marks today's study done and sends the "completed" email |
 
 **Bangla help** is one switch (EN / বাং) on every screen. Anything done with it on counts half toward readiness, and only results without it can count as "passing".
 

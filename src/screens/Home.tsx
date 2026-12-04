@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
-import { checkHealth, type Health } from "../lib/api";
+import { checkHealth, reportDailyDone, type Health } from "../lib/api";
+import { today } from "../lib/content";
 import { isReady, parts, todayPlan, weakest } from "../lib/readiness";
 import { useSettings } from "../lib/settings";
 import { exportProgress, importProgress, loadProgress } from "../lib/storage";
@@ -24,6 +25,10 @@ export function Home({ go }: Props) {
   const ready = isReady(ps);
   const focus = weakest(ps);
   const plan = todayPlan(progress);
+  const allDone = plan.every((x) => x.done);
+  useEffect(() => {
+    reportDailyDone(today(), allDone);
+  }, [allDone]);
   const name = settings.name || progress.facts.legal_name?.split(" ")[0] || "";
   const factCount = Object.values(progress.facts).filter((v) => v?.trim()).length + progress.customFacts.length;
   const aiOk = health && health !== "error" && health.anthropic === "works" && health.elevenlabs === "works";
@@ -142,6 +147,7 @@ export function Home({ go }: Props) {
           <div className="panel">
             <p>Claude (officer, grading, Bangla): <b>{health.anthropic ?? (health.anthropicKeySet ? "set" : "missing")}</b></p>
             <p>ElevenLabs (voice, speech to text): <b>{health.elevenlabs ?? (health.elevenlabsKeySet ? "set" : "missing")}</b></p>
+            <p>Daily study email: <b>{health.dailyEmailSet ? "set" : "missing"}</b></p>
             <p className="muted">Voice ID: {health.voiceId}</p>
             {(health.anthropic !== "works" || health.elevenlabs !== "works") && (
               <p className="muted">Keys go in Cloudflare: Workers → citizenship-prep-app → Settings → Variables and Secrets (runtime), type Secret, named exactly ANTHROPIC_API_KEY and ELEVENLABS_API_KEY.</p>

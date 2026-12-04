@@ -4,6 +4,7 @@
  */
 import { type Env, fail, json } from "./env";
 import { stt, tts } from "./elevenlabs";
+import { dailyComplete, midnightCheck } from "./daily";
 import { bangla, gradeCivics, gradeWriting, interviewReport, interviewTurn, plan, readingTip } from "./claude";
 
 /** Free read-only calls that show whether each key works. Never returns the keys. */
@@ -37,7 +38,10 @@ const POST: Record<string, Handler> = {
   "/api/plan": plan,
   "/api/interview/turn": interviewTurn,
   "/api/interview/report": interviewReport,
+  "/api/daily/complete": dailyComplete,
 };
+
+export { DailyLog } from "./daily";
 
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
@@ -50,6 +54,7 @@ export default {
         ok: true,
         anthropicKeySet: Boolean(env.ANTHROPIC_API_KEY),
         elevenlabsKeySet: Boolean(env.ELEVENLABS_API_KEY),
+        dailyEmailSet: Boolean(env.RESEND_API_KEY && env.NOTIFY_EMAIL),
         voiceId: env.ELEVENLABS_VOICE_ID || env.ELEVEN_LABS_VOICE || "default",
         ...(deep ? await checkKeys(env) : {}),
       });
@@ -67,5 +72,10 @@ export default {
     }
 
     return env.ASSETS.fetch(request);
+  },
+
+  /** Midnight Central: email if the day that just ended was not completed. */
+  async scheduled(controller: ScheduledController, env: Env, ctx: ExecutionContext) {
+    ctx.waitUntil(midnightCheck(env, new Date(controller.scheduledTime)).then((r) => console.log("midnight check", r)));
   },
 } satisfies ExportedHandler<Env>;
