@@ -54,6 +54,8 @@ Set these as plain variables (not secrets) only if you want to change the defaul
 
 **Bangla help** is one switch (EN / বাং) on every screen. Anything done with it on counts half toward readiness, and only results without it can count as "passing".
 
+**Civics** has three tabs: Flashcards (spaced review), All Q&A (all 128 questions and answers as one searchable list, with Bangla under each when the switch is on, translated as you scroll and cached), and Test.
+
 **Voices:** civics has a speaker button (phone voice, never automatic). Reading has no voice. Writing has a "Play sentence" button (phone voice, 3 plays), because the writing test is dictation. Only the mock interview uses the ElevenLabs voice.
 
 The mock interview is hands-free: the officer speaks, the mic turns on after 3 seconds, she taps once when done, and the answer is sent. If speech-to-text gets garbled words, the officer asks her to say it again. Sessions are planned at about 30 minutes across 6 parts.

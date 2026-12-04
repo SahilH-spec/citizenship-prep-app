@@ -8,10 +8,11 @@ import { useSettings } from "../lib/settings";
 import { speak } from "../lib/speech";
 import { review, stats, studyQueue } from "../lib/srs";
 import { loadProgress, updateProgress, type MockResult } from "../lib/storage";
+import { CivicsList } from "./CivicsList";
 import { Bar, Bn, Header, Icon, MicButton, Pill, Segmented } from "../components/ui";
 
 type Props = { back: () => void };
-type Tab = "study" | "test";
+type Tab = "study" | "list" | "test";
 
 const titleCase = (s: string) => s.toLowerCase().replace(/\b\w/g, (c) => c.toUpperCase()).replace(" And ", " & ");
 
@@ -29,10 +30,12 @@ export function Civics({ back }: Props) {
   const [testKey, setTestKey] = useState(0);
   return (
     <main className="screen">
-      <Header title={tab === "study" ? "Civics" : "Civics test"} back={back} />
-      <Segmented value={tab} onChange={setTab} options={[{ value: "study", label: "Study" }, { value: "test", label: "Test" }]} />
+      <Header title={tab === "test" ? "Civics test" : "Civics"} back={back} />
+      <Segmented value={tab} onChange={setTab} options={[{ value: "study", label: "Flashcards" }, { value: "list", label: "All Q&A" }, { value: "test", label: "Test" }]} />
       {tab === "study" ? (
         <Study />
+      ) : tab === "list" ? (
+        <CivicsList />
       ) : (
         <Test key={testKey} again={() => setTestKey((k) => k + 1)} studyMissed={() => setTab("study")} />
       )}
