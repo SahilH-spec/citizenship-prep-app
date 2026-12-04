@@ -73,7 +73,7 @@ The sender is `onboarding@resend.dev`, which needs no domain. To send from your 
 
 **Voices:** civics has a speaker button (phone voice, never automatic). Reading has no voice. Writing has a "Play sentence" button (phone voice, 3 plays), because the writing test is dictation. Only the mock interview uses the ElevenLabs voice.
 
-The mock interview is hands-free: the officer speaks, the mic turns on after 3 seconds, she taps once when done, and the answer is sent. If speech-to-text gets garbled words, the officer asks her to say it again. Sessions are planned at about 30 minutes across 6 parts.
+The mock interview is hands-free: the officer speaks, the mic turns on (right away in Real mode, after a 3-second countdown in Practice), and the answer is sent by itself when she stops talking (1.8 s of quiet in Real, 2.5 s in Practice). Tapping the mic sends it at once. If speech-to-text gets garbled words, the officer asks her to say it again. Sessions are planned at about 30 minutes across 6 parts.
 
 The mock interview runs as: Scribe turns her answer into text, Claude decides what the officer says, and ElevenLabs speaks it. The app fixes the interview order (N-400 items, Part 9 "Have you ever" questions in exact wording, 3 civics questions), so Claude only phrases and checks.
 
