@@ -197,10 +197,21 @@ function Live(props: {
   /** Officer speaks, then a 3-second countdown, then the mic turns on by itself. */
   const speakThenListen = async (text: string, slow: boolean) => {
     const my = ++run.current;
-    await rec.current.cancel();
+    if (rec.current.recording) {
+      rec.current.cancel();
+      // Give the phone a moment to leave mic mode, so the voice plays from the loud speaker.
+      await new Promise((r) => setTimeout(r, 400));
+      if (my !== run.current) return;
+    }
+    rec.current.cancel();
     setPhase("speaking");
     await say(text, { slow });
     if (my !== run.current) return;
+    await listen(my);
+  };
+
+  /** 3-second countdown, then the mic turns on. Also used to try again when no sound was recorded. */
+  const listen = async (my: number) => {
     if (!micOk.current) return setPhase("typing");
     setPhase("countdown");
     for (let n = 3; n > 0; n--) {
@@ -264,8 +275,17 @@ function Live(props: {
   const doneSpeaking = async () => {
     run.current++;
     setPhase("transcribing");
+    const my = run.current;
     try {
-      const text = await transcribe(await rec.current.stop());
+      const audio = await rec.current.stop();
+      // Nothing recorded (mic silent or tapped too fast): ask her to answer again without using an officer turn.
+      const text = audio.size < 1500 || rec.current.lastMs < 700 ? "" : await transcribe(audio);
+      if (my !== run.current) return;
+      if (!text.trim()) {
+        setError("I didn't hear any sound. Please answer again.");
+        return listen(++run.current);
+      }
+      setError("");
       send(text);
     } catch (e) {
       setError(`Could not hear that. (${why(e)})`);
