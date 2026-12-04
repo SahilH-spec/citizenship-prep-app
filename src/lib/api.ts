@@ -149,6 +149,7 @@ export const interviewReport = (body: unknown) => post<InterviewReport>("/api/in
 export interface Health {
   anthropicKeySet: boolean;
   elevenlabsKeySet: boolean;
+  dailyEmailSet?: boolean;
   voiceId: string;
   anthropic?: string;
   elevenlabs?: string;
@@ -163,3 +164,16 @@ export async function checkHealth(): Promise<Health> {
 
 /** Short technical reason for an error, shown in brackets so problems can be reported. */
 export const why = (e: unknown) => (e instanceof Error ? e.message : String(e)).slice(0, 200);
+
+/** Tells the Worker today's plan is done, so the daily email goes out. Sent once per day per phone. */
+export async function reportDailyDone(date: string, done: boolean) {
+  const KEY = "citizenship-prep:daily-sent";
+  if (!done) return;
+  try {
+    if (localStorage.getItem(KEY) === date) return;
+    const r = await fetch("/api/daily/complete", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ date }) });
+    if (r.ok) localStorage.setItem(KEY, date);
+  } catch {
+    // Offline: try again next time the home screen opens.
+  }
+}

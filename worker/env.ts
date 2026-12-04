@@ -8,6 +8,13 @@ export interface Env {
   ELEVEN_LABS_VOICE?: string;
   ELEVENLABS_TTS_MODEL?: string;
   ELEVENLABS_STT_MODEL?: string;
+  /** Daily study emails (see worker/daily.ts). */
+  DAILY_LOG: DurableObjectNamespace<import("./daily").DailyLog>;
+  RESEND_API_KEY?: string;
+  /** Who gets the daily email. A secret, so the address stays out of the repo. */
+  NOTIFY_EMAIL?: string;
+  /** Optional sender, once a domain is verified in Resend. */
+  EMAIL_FROM?: string;
 }
 
 export const json = (data: unknown, status = 200) =>
