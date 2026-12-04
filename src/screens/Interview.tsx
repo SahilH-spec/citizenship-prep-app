@@ -5,7 +5,7 @@ import {
   interviewReport, interviewTurn, say, stopSpeaking, transcribe, unlockAudio, why,
   type InterviewReport, type TurnEval,
 } from "../lib/api";
-import { Recorder } from "../lib/recorder";
+import { Recorder, unlockMicLevel } from "../lib/recorder";
 import { useSettings } from "../lib/settings";
 import { loadProgress, updateProgress, type InterviewResult } from "../lib/storage";
 import { pick } from "../lib/english";
@@ -132,7 +132,7 @@ function Setup({ back, start }: { back: () => void; start: (s: { mode: Mode; pac
       <p className="muted small">How it works: the officer speaks, then the microphone turns on after 3 seconds. Answer, then tap the button to send. Say “Can you repeat that?” anytime.</p>
       <Bn className="small">অফিসার কথা বলার ৩ সেকেন্ড পর মাইক চালু হবে। উত্তর দিয়ে বোতামে চাপুন।</Bn>
       <div className="spacer" />
-      <button className="primary" disabled={!parts.length} onClick={() => { unlockAudio(); start({ mode, pace, parts, useFacts: useFacts && factCount > 0 }); }}>
+      <button className="primary" disabled={!parts.length} onClick={() => { unlockAudio(); unlockMicLevel(); start({ mode, pace, parts, useFacts: useFacts && factCount > 0 }); }}>
         Start interview · about {minutes} min
       </button>
     </main>
@@ -194,7 +194,7 @@ function Live(props: {
   const partIndex = line ? plan.findIndex((p) => p.part === line.part) : -1;
   const partInfo = PARTS.find((p) => p.key === line?.part);
 
-  /** Officer speaks, then a 3-second countdown, then the mic turns on by itself. */
+  /** Officer speaks, then the mic turns on by itself (see listen). */
   const speakThenListen = async (text: string, slow: boolean) => {
     const my = ++run.current;
     if (rec.current.recording) {
@@ -210,17 +210,30 @@ function Live(props: {
     await listen(my);
   };
 
-  /** 3-second countdown, then the mic turns on. Also used to try again when no sound was recorded. */
+  /**
+   * The mic turns on (after a 3-second countdown in Practice; right away in Real) and the answer
+   * is sent by itself when she stops talking. Also used to try again when no sound was recorded.
+   */
   const listen = async (my: number) => {
     if (!micOk.current) return setPhase("typing");
-    setPhase("countdown");
-    for (let n = 3; n > 0; n--) {
-      setCount(n);
-      await new Promise((r) => setTimeout(r, 1000));
-      if (my !== run.current) return;
+    if (mode === "practice") {
+      setPhase("countdown");
+      for (let n = 3; n > 0; n--) {
+        setCount(n);
+        await new Promise((r) => setTimeout(r, 1000));
+        if (my !== run.current) return;
+      }
     }
     try {
-      await rec.current.start();
+      await rec.current.start({
+        // A pause this long after speaking means she is done. Practice allows longer thinking pauses.
+        silenceMs: mode === "practice" ? 2500 : 1800,
+        noSpeechMs: mode === "practice" ? 20000 : 12000,
+        maxMs: 90000,
+        onEnd: (spoke) => {
+          if (my === run.current) doneSpeaking(spoke);
+        },
+      });
       if (my !== run.current) return rec.current.cancel();
       setPhase("listening");
     } catch {
@@ -272,12 +285,16 @@ function Live(props: {
   };
 
   /** She taps when she has finished answering: transcribe and send right away. */
-  const doneSpeaking = async () => {
+  const doneSpeaking = async (spoke = true) => {
     run.current++;
     setPhase("transcribing");
     const my = run.current;
     try {
       const audio = await rec.current.stop();
+      if (!spoke) {
+        setError("I didn't hear an answer. The mic is on again, so answer when you're ready.");
+        return listen(++run.current);
+      }
       // Nothing recorded (mic silent or tapped too fast): ask her to answer again without using an officer turn.
       const text = audio.size < 1500 || rec.current.lastMs < 700 ? "" : await transcribe(audio);
       if (my !== run.current) return;
@@ -402,8 +419,8 @@ function Live(props: {
         <MicButton
           live={phase === "listening"}
           disabled={phase !== "listening"}
-          onClick={doneSpeaking}
-          label={phase === "listening" ? "Tap when you finish answering" : "Say “Can you repeat that?” anytime"}
+          onClick={() => doneSpeaking()}
+          label={phase === "listening" ? "Listening… it sends when you stop talking. Tap to send now." : "Say “Can you repeat that?” anytime"}
         />
       )}
     </main>
